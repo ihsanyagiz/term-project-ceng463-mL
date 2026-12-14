@@ -9,7 +9,7 @@ __pycache__/
 .mypy_cache/
 
 # Data, weights, and feature caches (too large for git)
-data/
+/data/
 cache/
 checkpoints/
 *.pt

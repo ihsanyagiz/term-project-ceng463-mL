@@ -1,0 +1,15 @@
+# Python 3.11 — CUDA 12.4 wheels for PyTorch (tested on GTX 1650 Ti, 4 GB VRAM)
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+open_clip_torch==4.3.0
+numpy==2.4.6
+scikit-learn==1.9.1
+scipy==1.17.1
+pandas==3.1.2
+matplotlib==3.11.2
+seaborn==0.13.2
+PyYAML==6.0.4
+tqdm==4.70.1
+pytest==9.2.0
