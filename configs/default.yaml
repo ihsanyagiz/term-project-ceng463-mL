@@ -1,0 +1,24 @@
+# Default experiment configuration (CENG 463 — C1)
+
+datasets:
+  - eurosat
+  - dtd
+  - flowers102
+
+shots: [1, 4, 16]
+seeds: [42, 123, 456]
+
+models:
+  clip_vit_b16:
+    name: "CLIP ViT-B/16"
+    arch: ViT-B-16
+    pretrained: openai
+  siglip_vit_b16:
+    name: "SigLIP ViT-B/16"
+    arch: ViT-B-16-SigLIP
+    pretrained: webli
+
+paths:
+  data_dir: data
+  cache_dir: cache/features
+  results_dir: results
