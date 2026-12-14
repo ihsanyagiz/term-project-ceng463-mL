@@ -8,7 +8,7 @@ Bu dosya, CENG 463 ders hocasının paylaştığı araştırma makalesi yönerge
 - **Overleaf Paylaşımı:** Başlangıçtan itibaren `aytugonan@gmail.com` adresine **düzenleme (edit) yetkisiyle** paylaşılmalı.
 - **Sayfa Limiti:** Şekiller, tablolar ve kaynakça dahil **8–11 sayfa** (kesin sınır).
 - **Dil:** Akademik, nesnel, resmi İngilizce.
-- **Teslim Paketi:** Derlenmiş PDF + tüm LaTeX kaynakları + `refs.bib` + şekiller/tablolar + çalışan tam kod tabanı + `README.md`.
+- **Teslim Paketi:** Derlenmiş PDF + tüm LaTeX kaynakları + `refs.bib` + şekiller/tablolar + çalışan tam kod tabanı + `README.md` + **sunum (presentation) ve canlı demo (live demo)**.
 - **Akademik Dürüstlük:**
   - Tüm sayılar, grafikler ve istatistiksel testler gerçek deneylerden gelmeli.
   - Tüm BibTeX kaynakları (15–30 adet) **gerçek ve doğrulanmış** olmalı (yazar, başlık, konferans/dergi, yıl, DOI/arXiv).
