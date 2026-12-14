@@ -1,0 +1,353 @@
+% =====================================================================
+% CENG 463 Term Project (C1) -- Springer LNCS manuscript skeleton
+% Compile on Overleaf with the official Springer LNCS template
+% (llncs.cls + splncs04.bst are provided by the template).
+% Sections marked TODO must be filled ONLY with results from actual runs.
+% =====================================================================
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+
+% Visible placeholder marker (remove before submission)
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+\begin{document}
+
+\title{Few-Shot Adaptation of CLIP and SigLIP to Domain-Shifted Image Classification: A Controlled Comparison of Zero-Shot, Linear-Probe, Adapter and Projector Fine-Tuning Methods}
+\titlerunning{Few-Shot Adaptation of CLIP and SigLIP}
+
+\author{%
+\todo{Author 1}\inst{1} \and
+\todo{Author 2}\inst{1} \and
+\todo{Author 3}\inst{1}}
+\authorrunning{\todo{Authors}}
+\institute{%
+\todo{Department of Computer Engineering, University name, City, Country}\\
+\email{\todo{emails}}}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+\todo{150--250 words. Write ONLY after all experiments are complete.
+Structure: background/motivation $\rightarrow$ research problem $\rightarrow$
+methodology $\rightarrow$ experimental evaluation $\rightarrow$ principal
+quantitative findings (from actual runs) $\rightarrow$ significance.}
+\keywords{Vision-language models \and Few-shot learning \and Parameter-efficient adaptation \and Linear probing \and Domain shift \and CLIP}
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+% (1) Research background
+Large vision--language models (VLMs) pre-trained on web-scale image--text
+pairs have changed how visual recognition systems are built. CLIP~\cite{radford2021clip}
+and ALIGN~\cite{jia2021align} learn aligned image and text embedding spaces
+with a contrastive objective, so that a classifier for an arbitrary label set
+can be obtained by embedding natural-language class descriptions. Subsequent
+work replaced the softmax-normalised contrastive loss with a pairwise sigmoid
+loss (SigLIP~\cite{zhai2023siglip}) and released open, reproducible models
+trained on public data such as LAION-5B~\cite{schuhmann2022laion5b,cherti2023openclip}.
+Most of these models rely on Vision Transformer image
+encoders~\cite{dosovitskiy2021vit} followed by a linear projection into the
+shared embedding space.
+
+% (2) Existing approaches
+Although zero-shot transfer is attractive, its accuracy degrades on
+specialised domains whose visual statistics differ from web imagery, such as
+satellite images or texture recognition~\cite{radford2021clip}. When a handful
+of labelled examples per class is available, several families of
+\emph{few-shot adaptation} methods have been proposed: prompt
+learning~\cite{zhou2022coop,zhou2022cocoop,khattak2023maple,jia2022vpt},
+lightweight feature adapters and training-free cache
+models~\cite{gao2024clipadapter,zhang2022tipadapter,zhu2023ape}, classifier
+residuals~\cite{yu2023taskres}, and (cross-modal) linear
+probes~\cite{lin2023crossmodal,silvarodriguez2024clap}. More recently,
+ProLIP~\cite{fahes2024prolip} showed that fine-tuning only the existing visual
+projection matrix, regularised towards its pre-trained value, is a simple and
+strong alternative.
+
+% (3) Research gap
+Despite this progress, comparisons between these families remain difficult to
+interpret. First, reported results are frequently obtained under different
+protocols, and Silva-Rodr\'iguez et al.~\cite{silvarodriguez2024clap} argue that
+many methods rely on hyperparameters selected with labelled data far exceeding
+the nominal few-shot budget. Second, almost all adaptation methods were
+designed and tuned for CLIP, and it is unclear whether their relative ranking
+carries over to VLMs trained with a different objective such as
+SigLIP~\cite{zhai2023siglip}. Third, the effect of the proximity regulariser
+that distinguishes ProLIP from unconstrained projector fine-tuning, and the
+accuracy--efficiency trade-off of each family under a fixed and modest compute
+budget, have not been examined in a single controlled study on datasets with
+markedly different degrees of domain shift.
+
+% (4) Proposed approach
+In this work we conduct a controlled empirical study of few-shot adaptation
+for CLIP ViT-B/16 and SigLIP ViT-B/16 on three datasets that span different
+kinds of domain shift: EuroSAT satellite imagery~\cite{helber2019eurosat},
+DTD textures~\cite{cimpoi2014dtd} and fine-grained
+Flowers102~\cite{nilsback2008flowers}. All methods---zero-shot prompting,
+linear probing, Tip-Adapter and Tip-Adapter-F, CLIP-Adapter and ProLIP---operate
+on the same cached pre- and post-projection features, use identical few-shot
+splits ($K\in\{1,4,16\}$, three random seeds), and select hyperparameters
+exclusively on validation data.
+
+% (5) Contributions
+The contributions of this study are as follows:
+\begin{itemize}
+  \item A unified, feature-cached evaluation protocol in which zero-shot,
+        linear-probe, cache-based, adapter-based and projector-based
+        adaptation share identical data splits, seeds and validation-only
+        model selection, eliminating test-set leakage.
+  \item A systematic comparison of these methods across 1, 4 and 16 shots on
+        three datasets with different degrees of domain shift, reported as
+        mean $\pm$ standard deviation over repeated runs with statistical
+        significance testing.
+  \item An ablation of the Frobenius proximity term
+        $\lambda\lVert W-W_0\rVert_F^2$ in ProLIP and a sensitivity analysis
+        of the key hyperparameters of each method.
+  \item A backbone-transfer analysis that applies the same adaptation
+        methods to SigLIP and examines whether their ranking is preserved.
+  \item An accuracy--efficiency analysis (trainable parameters, training
+        time, inference cost) and an open, reproducible implementation.
+\end{itemize}
+
+% (6) Organisation
+The remainder of the paper is organised as follows.
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:method}
+formalises the problem and describes the compared methods.
+Section~\ref{sec:setup} details the experimental setup,
+Section~\ref{sec:results} presents and discusses the results, and
+Section~\ref{sec:conclusion} concludes the paper.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Vision--Language Pre-training}
+CLIP~\cite{radford2021clip} and ALIGN~\cite{jia2021align} demonstrated that
+contrastive learning on hundreds of millions to billions of noisy image--text
+pairs produces representations that transfer to many downstream tasks without
+task-specific training. Both use a dual-encoder design in which a linear
+projection maps each encoder's output into a shared embedding space; for the
+image branch this projection follows a ViT~\cite{dosovitskiy2021vit} or
+convolutional backbone. SigLIP~\cite{zhai2023siglip} replaces the
+batch-normalised softmax contrastive loss with an independent sigmoid loss on
+every image--text pair, decoupling the objective from the global batch.
+OpenCLIP~\cite{cherti2023openclip} and LAION-5B~\cite{schuhmann2022laion5b}
+made it possible to study such models with publicly available data and
+weights. These backbones provide the frozen representations that all methods
+in this study adapt.
+
+\subsection{Prompt Learning}
+CoOp~\cite{zhou2022coop} replaces hand-crafted prompt templates with
+learnable continuous context vectors optimised on few-shot data, and
+introduced the widely used 11-dataset few-shot benchmark.
+CoCoOp~\cite{zhou2022cocoop} conditions the prompt on each image through a
+small meta-network to improve generalisation to unseen classes, while
+MaPLe~\cite{khattak2023maple} learns coupled prompts in both the vision and
+language branches. Visual Prompt Tuning~\cite{jia2022vpt} similarly inserts
+learnable tokens into the input of a frozen ViT. A common drawback of prompt
+learning is that gradients must be propagated through one or both encoders,
+which is costly in memory and time and precludes training on cached
+features---a constraint that is central to our 4\,GB GPU setting.
+
+\subsection{Adapter- and Cache-based Adaptation}
+A second family keeps both encoders frozen and operates on their output
+embeddings. CLIP-Adapter~\cite{gao2024clipadapter} trains a residual
+bottleneck MLP whose output is blended with the original features.
+Tip-Adapter~\cite{zhang2022tipadapter} constructs a key--value cache from the
+few-shot training features and their one-hot labels, producing a
+training-free classifier that can optionally be refined by fine-tuning the
+keys (Tip-Adapter-F). APE~\cite{zhu2023ape} refines this cache prior by
+selecting informative feature channels, and TaskRes~\cite{yu2023taskres}
+learns a residual on top of the frozen text-derived classifier weights. These
+methods are efficient, but they introduce several hyperparameters (e.g.,
+residual ratios and cache blending weights) whose selection strongly affects
+reported accuracy.
+
+\subsection{Linear Probing and Projector Fine-tuning}
+Linear probing on frozen features is the classical transfer baseline;
+CLIP~\cite{radford2021clip} itself observed that a naive few-shot linear probe
+may fall behind zero-shot classification when very few examples are
+available. Lin et al.~\cite{lin2023crossmodal} showed that treating class-name
+text embeddings as additional training samples yields a strong cross-modal
+linear probe, and CLAP~\cite{silvarodriguez2024clap} constrains the probe to
+remain close to the zero-shot prototypes while advocating a realistic,
+validation-aware model-selection protocol. In the broader fine-tuning
+literature, LP-FT~\cite{kumar2022lpft} argues that full fine-tuning distorts
+pretrained features and WiSE-FT~\cite{wortsman2022wiseft} interpolates
+zero-shot and fine-tuned weights to retain robustness. ProLIP~\cite{fahes2024prolip}
+transfers the idea of staying close to the pre-trained solution to the
+few-shot regime: it fine-tunes only the visual embedding projector $W$ with
+the penalty $\lambda\lVert W-W_0\rVert_F^2$, keeping the text prototypes
+fixed.
+
+\subsection{Research Gap}
+Table~\ref{tab:literature} summarises representative approaches. Most methods
+are developed and evaluated for CLIP on the same benchmark suite, but with
+differing hyperparameter-selection practices~\cite{silvarodriguez2024clap};
+their behaviour on a VLM trained with a sigmoid objective, the isolated
+contribution of ProLIP's proximity term, and their accuracy--efficiency
+trade-offs on domain-shifted data such as EuroSAT~\cite{helber2019eurosat}
+and DTD~\cite{cimpoi2014dtd} have not been examined under a single
+leakage-free protocol. The present study addresses this gap.
+
+\begin{table}[t]
+\centering
+\caption{Comparative overview of few-shot adaptation approaches for vision--language models.
+``11-DS'' denotes the 11-dataset few-shot benchmark introduced with CoOp~\cite{zhou2022coop}.}
+\label{tab:literature}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.5cm}
+                >{\raggedright\arraybackslash}p{2.2cm}
+                >{\raggedright\arraybackslash}p{1.65cm}
+                >{\raggedright\arraybackslash}p{1.2cm}
+                >{\raggedright\arraybackslash}p{2.25cm}
+                >{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+Study & Methodology & Adaptation target & Datasets & Main contribution & Limitation \\
+\midrule
+CLIP~\cite{radford2021clip} & Contrastive image--text pre-training & None / linear probe & Broad suite & Transferable zero-shot classifiers & Weak on specialised domains \\
+SigLIP~\cite{zhai2023siglip} & Pairwise sigmoid loss & None (pre-training) & Web-scale data & Loss decoupled from batch size & Few-shot transfer less studied \\
+CoOp~\cite{zhou2022coop} & Learnable text context & Text prompt & 11-DS & Prompt learning for CLIP & Poor novel-class generalisation \\
+CoCoOp~\cite{zhou2022cocoop} & Image-conditional prompts & Text prompt + meta-net & 11-DS & Base-to-new generalisation & Higher compute cost \\
+MaPLe~\cite{khattak2023maple} & Coupled vision--language prompts & Multi-modal prompts & 11-DS & Cross-modal prompt alignment & Gradients through both encoders \\
+CLIP-Adapter~\cite{gao2024clipadapter} & Residual bottleneck MLP & Feature adapter & 11-DS & Lightweight feature adapter & Sensitive residual ratio \\
+Tip-Adapter~\cite{zhang2022tipadapter} & Few-shot key--value cache & Cache (keys in -F) & 11-DS & Training-free adaptation & Cache grows with $K\times C$ \\
+TaskRes~\cite{yu2023taskres} & Residual on text classifier & Classifier weights & 11-DS & Decouples prior and task knowledge & Visual features unchanged \\
+APE~\cite{zhu2023ape} & Channel selection + cache & Feature channels & 11-DS & Efficient prior refinement & Extra design choices \\
+Cross-modal LP~\cite{lin2023crossmodal} & Text embeddings as samples & Linear head & 11-DS & Strong cross-modal baseline & Linear head only \\
+WiSE-FT~\cite{wortsman2022wiseft} & Weight-space ensembling & Full model & ImageNet shifts & Robust fine-tuning & Not few-shot oriented \\
+LP-FT~\cite{kumar2022lpft} & Linear probe, then fine-tune & Head, then backbone & ID/OOD suites & Explains feature distortion & Memory-intensive \\
+CLAP~\cite{silvarodriguez2024clap} & Constrained linear probe & Linear head & 11-DS + shifts & Realistic model selection & Projector not adapted \\
+ProLIP~\cite{fahes2024prolip} & Regularised projector tuning & Visual projector $W$ & 11-DS + others & Simple strong baseline & Bounded by frozen backbone \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Proposed Methodology}
+\label{sec:method}
+
+\subsection{Problem Formulation}
+\todo{Define the $C$-way $K$-shot support set
+$\mathcal{S}=\{(x_i,y_i)\}_{i=1}^{CK}$, the frozen image encoder producing
+pre-projection features $h\in\mathbb{R}^{d_{in}}$, the pretrained projector
+$W_0\in\mathbb{R}^{d_{out}\times d_{in}}$ with $z=W_0h$, the fixed text
+prototypes $T\in\mathbb{R}^{C\times d_{out}}$, the prediction rule and the
+objective. State all assumptions.}
+
+\subsection{Overall Framework}
+\todo{Original framework diagram (feature caching $\rightarrow$ method-specific
+head $\rightarrow$ evaluation) and explanation of every component.}
+
+\subsection{Compared Methods}
+\subsubsection{Zero-Shot Classification.} \todo{Prompt-template ensemble.}
+\subsubsection{Linear Probe.} \todo{Logistic regression with validation-selected L2 strength.}
+\subsubsection{Tip-Adapter and Tip-Adapter-F.} \todo{Cache model, affinity function, blending; key fine-tuning.}
+\subsubsection{CLIP-Adapter.} \todo{Residual bottleneck MLP and residual ratio.}
+\subsubsection{ProLIP.} \todo{Objective $\mathcal{L}_{CE}+\lambda\lVert W-W_0\rVert_F^2$; adaptation to the SigLIP projection/head (verify in code).}
+
+\subsection{Algorithms and Mathematical Formulations}
+\todo{Objective functions, optimisation details and concise pseudocode.}
+
+\subsection{Methodological Justification}
+\todo{Scientific motivation for feature caching, validation-only selection and each design choice.}
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Research Questions}
+\todo{RQ1--RQ5 as defined in PAPER\_GUIDE.md (ranking across shots/datasets;
+proximity-term ablation; hyperparameter sensitivity; CLIP vs.\ SigLIP;
+accuracy--efficiency trade-off).}
+
+\subsection{Datasets}
+\todo{EuroSAT~\cite{helber2019eurosat}, DTD~\cite{cimpoi2014dtd} and
+Flowers102~\cite{nilsback2008flowers}: source, sample counts, class
+distribution, splits, preprocessing, licensing. Add a dataset summary table
+with counts taken from the actual loaders.}
+
+\subsection{Baseline Methods}
+\todo{Fair, comparable protocols for all baselines.}
+
+\subsection{Evaluation Metrics}
+\todo{Top-1 accuracy, macro-F1, training time, inference latency, trainable parameters, memory; justification.}
+
+\subsection{Implementation Details}
+\todo{Python/library versions, \texttt{open\_clip} model tags, GPU (4\,GB), hyperparameter grids, seeds 42/123/456.}
+
+\subsection{Experimental Protocol}
+\todo{Few-shot train/validation/test splits; the test set is never used for
+model or hyperparameter selection; leakage-prevention measures.}
+
+% =====================================================================
+\section{Results and Discussion}
+\label{sec:results}
+% IMPORTANT: every number in this section must come from actual runs.
+
+\subsection{Main Experimental Results}
+\todo{Main table: mean $\pm$ std over seeds for every dataset $\times$ shot $\times$ method.}
+
+\subsection{Interpretation of Results}
+\todo{Why methods differ; consistency across datasets; failure conditions.}
+
+\subsection{Ablation Study}
+\todo{ProLIP with vs.\ without the proximity term.}
+
+\subsection{Hyperparameter Sensitivity Analysis}
+\todo{$\lambda$, learning rate, cache weights.}
+
+\subsection{Robustness and Generalisation: CLIP vs.\ SigLIP}
+\todo{Backbone comparison and low-shot behaviour.}
+
+\subsection{Statistical Analysis}
+\todo{Significance tests and confidence intervals.}
+
+\subsection{Computational Efficiency}
+\todo{Trainable parameters, training/inference time, memory.}
+
+\subsection{Error Analysis}
+\todo{Confusion matrices and class-specific errors.}
+
+\subsection{Limitations and Threats to Validity}
+\todo{Honest discussion, including negative results.}
+
+% =====================================================================
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+\todo{Concise synthesis of findings (no new results) and specific future work.}
+
+% =====================================================================
+\begin{credits}
+\subsubsection{\ackname} \todo{Acknowledgements (optional).}
+
+\subsubsection{\discintname}
+The authors have no competing interests to declare that are relevant to the
+content of this article.
+
+\subsubsection{Use of Generative AI.}
+\todo{Transparent statement of how generative AI tools were used (e.g., for
+drafting assistance and literature organisation), and confirmation that all
+references were verified and all results were produced by actual runs.}
+
+\subsubsection{Author Contributions.}
+\todo{Per-author contribution statement.}
+\end{credits}
+
+% ---------------------------------------------------------------------
+\bibliographystyle{splncs04}
+\bibliography{refs}
+
+\end{document}
