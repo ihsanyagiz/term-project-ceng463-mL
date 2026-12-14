@@ -45,9 +45,9 @@ Durum etiketleri: `[ ] Yapılacak` · `[~] Devam Ediyor` · `[x] Tamamlandı`
 
 | ID | Görev | Sorumlu | Dal (`branch`) | Bağımlılık | Durum |
 |---|---|---|---|---|---|
-| **G00** | Ortam kurulumu (`requirements.txt`, `configs/`, `src/utils/`, `pytest` iskeleti) | `ihsanyagiz` | `ozellik/g00-ortam-iskelet` | — | `[ ]` |
-| **G01** | Veri seti yükleyicileri (EuroSAT, DTD, Flowers102), seed'li 1/4/16-shot split ve prompt şablonları (`src/data/`) | `kişi1` | `ozellik/g01-veri-altyapisi` | `G00` | `[ ]` |
-| **G02** | CLIP & SigLIP sarmalayıcı + pre/post-projection özellik önbellekleme (`src/models/`, `scripts/extract_features.py`) | `ihsanyagiz` | `ozellik/g02-ozellik-onbellek` | `G00` | `[ ]` |
+| **G00** | Ortam kurulumu (`requirements.txt`, `configs/`, `src/utils/`, `pytest` iskeleti) | `ihsanyagiz` | `ozellik/g00-ortam-iskelet` | — | `[x]` |
+| **G01** | Veri seti yükleyicileri (EuroSAT, DTD, Flowers102), seed'li 1/4/16-shot split ve prompt şablonları (`src/data/`) | `kişi1` | `ozellik/g01-veri-altyapisi` | `G00` | `[~]` |
+| **G02** | CLIP & SigLIP sarmalayıcı + pre/post-projection özellik önbellekleme (`src/models/`, `scripts/extract_features.py`) | `ihsanyagiz` | `ozellik/g02-ozellik-onbellek` | `G00` | `[~]` |
 | **G03** | Zero-Shot ve Linear Probe yöntemleri + birim testleri (`src/methods/zero_shot.py`, `linear_probe.py`) | `kişi1` | `ozellik/g03-zs-linear-probe` | `G01`, `G02` | `[ ]` |
 | **G04** | Tip-Adapter, Tip-Adapter-F ve CLIP-Adapter + birim testleri (`src/methods/tip_adapter.py`, `clip_adapter.py`) | `kişi2` | `ozellik/g04-adapter-yontemleri` | `G02` | `[ ]` |
 | **G05** | ProLIP uygulaması (proximity loss $\lambda\lVert W-W_0\rVert_F^2$) + SigLIP projeksiyon uyarlaması (`src/methods/prolip.py`) | `ihsanyagiz` | `ozellik/g05-prolip` | `G02` | `[ ]` |
@@ -55,7 +55,7 @@ Durum etiketleri: `[ ] Yapılacak` · `[~] Devam Ediyor` · `[x] Tamamlandı`
 | **G07** | Ablation ($\lambda$ duyarlılığı, ceza terimi var/yok), confusion matrix & hata analizi (`scripts/run_ablations.py`) | `ihsanyagiz` | `ozellik/g07-ablation-hata` | `G05`, `G06` | `[ ]` |
 | **G08** | Hesaplama maliyeti (eğitim süresi, parametre sayısı, VRAM) + CLIP vs SigLIP karşılaştırma analizi | `kişi1` | `ozellik/g08-verimlilik-siglip` | `G06` | `[ ]` |
 | **G10** | Makale grafikleri (shot-accuracy eğrileri, $\lambda$ grafiği, confusion matrix, framework diyagramı) & LaTeX tablolar (`scripts/generate_plots.py`) | `kişi2` | `ozellik/g10-grafik-tablo` | `G06`, `G07` | `[ ]` |
-| **G11** | Literatür taraması: 15–30 **doğrulanmış** BibTeX kaydı (`paper/refs.bib`), karşılaştırmalı literatür tablosu, Sec. 1 & Sec. 2 taslağı | `kişi2` | `ozellik/g11-literatur-bibtex` | `G00` | `[ ]` |
+| **G11** | Literatür taraması: 15–30 **doğrulanmış** BibTeX kaydı (`paper/refs.bib`), karşılaştırmalı literatür tablosu, Sec. 1 & Sec. 2 taslağı | `kişi2` | `ozellik/g11-literatur-bibtex` | `G00` | `[x]` |
 | **G09** | Springer LNCS (8–11 sayfa) makale birleştirme, Overleaf paylaşımı, son kontroller & reproducibility README | `ihsanyagiz` + Ekip | `ozellik/g09-makale-final` | Tümü | `[ ]` |
 
 ## 4. Ekip İçi Git ve Çakışma Önleme Kuralları
