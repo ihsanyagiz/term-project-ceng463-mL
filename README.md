@@ -1,0 +1,47 @@
+# Few-Shot Domain Adaptation of CLIP & SigLIP (CENG 463 Term Project — C1)
+
+> **Research Question:** With 1, 4, and 16 labeled examples per class, how do zero-shot classification, linear probing, and lightweight adaptation methods rank across EuroSAT, DTD, and Flowers102?
+
+Starting paper: **CLIP's Visual Embedding Projector is a Few-shot Cornucopia (ProLIP)** — [arXiv:2410.05270](https://arxiv.org/abs/2410.05270)
+
+## Overview
+This repository contains the reproducible codebase, experiment logs, figures, and Springer LNCS LaTeX manuscript for our CENG 463 Machine Learning term project.
+
+We systematically evaluate five adaptation paradigms across two vision-language backbones (**CLIP ViT-B/16** and **SigLIP ViT-B/16**) on three domain-shifted benchmarks (**EuroSAT**, **DTD**, **Flowers102**) in the $K \in \{1, 4, 16\}$-shot regimes over 3 random seeds:
+1. **Zero-Shot** (prompt-ensemble text prototypes)
+2. **Linear Probe** (L2-regularized linear classifier tuned on validation split)
+3. **Tip-Adapter & Tip-Adapter-F** (training-free and fine-tuned key-value cache adapters)
+4. **CLIP-Adapter** (residual bottleneck feature adapter)
+5. **ProLIP** (fine-tuning only the visual embedding projector $W$ with proximity regularization $\lambda \lVert W - W_0 \rVert_F^2$)
+
+## Repository Structure
+```text
+├── README.md                 # Project overview & reproducibility instructions
+├── TASKS.md                  # 3-person task board & roadmap (ihsanyagiz, kişi1, kişi2)
+├── PAPER_GUIDE.md            # Springer LNCS 8–11 page formatting & submission checklist
+├── requirements.txt          # Pinned Python dependencies
+├── configs/                  # YAML experiment configurations
+├── src/
+│   ├── data/                 # Dataset loaders, seeded few-shot splits, prompt templates
+│   ├── models/               # CLIP / SigLIP wrappers & pre/post-projection extractors
+│   ├── methods/              # Adaptation algorithms (zero_shot, linear_probe, tip_adapter, clip_adapter, prolip)
+│   ├── evaluation/           # Metrics (Acc, Macro-F1), statistical tests, efficiency profiling
+│   └── utils/                # Seeding, I/O, caching, logging
+├── scripts/                  # Feature extraction, main experiments, ablations, plotting
+├── tests/                    # Pytest unit & smoke tests
+├── results/                  # Raw CSV/JSON metrics, generated figures & LaTeX tables
+└── paper/                    # Springer LNCS LaTeX source (main.tex, refs.bib, figures/)
+```
+
+## Team & Workflow
+See [TASKS.md](TASKS.md) for the shared task chart, ownership (`ihsanyagiz`, `kişi1`, `kişi2`), branch naming rules, and PR guidelines.
+See [PAPER_GUIDE.md](PAPER_GUIDE.md) for the manuscript structure, Overleaf rules, and academic integrity checklist.
+
+## Quickstart *(updated once G00 is merged)*
+```bash
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+pytest
+```
