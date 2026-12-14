@@ -1,0 +1,261 @@
+% =====================================================================
+% refs.bib -- CENG 463 Term Project (C1): Few-shot adaptation of CLIP/SigLIP
+% Every entry below was checked against an authoritative metadata source
+% (Crossref DOI record, PMLR / NeurIPS proceedings page, Springer LNCS
+% volume page, or the arXiv API). Source used is noted above each entry.
+% Fields that could not be verified were deliberately omitted.
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% Vision-language pretraining and backbones
+% ---------------------------------------------------------------------
+
+% Source: proceedings.mlr.press/v139/radford21a.html
+@inproceedings{radford2021clip,
+  author    = {Radford, Alec and Kim, Jong Wook and Hallacy, Chris and Ramesh, Aditya and Goh, Gabriel and Agarwal, Sandhini and Sastry, Girish and Askell, Amanda and Mishkin, Pamela and Clark, Jack and Krueger, Gretchen and Sutskever, Ilya},
+  title     = {Learning Transferable Visual Models From Natural Language Supervision},
+  booktitle = {Proceedings of the 38th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {139},
+  pages     = {8748--8763},
+  publisher = {PMLR},
+  year      = {2021}
+}
+
+% Source: proceedings.mlr.press/v139/jia21b.html
+@inproceedings{jia2021align,
+  author    = {Jia, Chao and Yang, Yinfei and Xia, Ye and Chen, Yi-Ting and Parekh, Zarana and Pham, Hieu and Le, Quoc and Sung, Yun-Hsuan and Li, Zhen and Duerig, Tom},
+  title     = {Scaling Up Visual and Vision-Language Representation Learning With Noisy Text Supervision},
+  booktitle = {Proceedings of the 38th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {139},
+  pages     = {4904--4916},
+  publisher = {PMLR},
+  year      = {2021}
+}
+
+% Source: Crossref DOI 10.1109/ICCV51070.2023.01100
+@inproceedings{zhai2023siglip,
+  author    = {Zhai, Xiaohua and Mustafa, Basil and Kolesnikov, Alexander and Beyer, Lucas},
+  title     = {Sigmoid Loss for Language Image Pre-Training},
+  booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {11941--11952},
+  year      = {2023},
+  doi       = {10.1109/ICCV51070.2023.01100}
+}
+
+% Source: Crossref DOI 10.1109/CVPR52729.2023.00276
+@inproceedings{cherti2023openclip,
+  author    = {Cherti, Mehdi and Beaumont, Romain and Wightman, Ross and Wortsman, Mitchell and Ilharco, Gabriel and Gordon, Cade and Schuhmann, Christoph and Schmidt, Ludwig and Jitsev, Jenia},
+  title     = {Reproducible Scaling Laws for Contrastive Language-Image Learning},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {2818--2829},
+  year      = {2023},
+  doi       = {10.1109/CVPR52729.2023.00276}
+}
+
+% Source: proceedings.neurips.cc (NeurIPS 2022, Datasets and Benchmarks Track)
+@inproceedings{schuhmann2022laion5b,
+  author    = {Schuhmann, Christoph and Beaumont, Romain and Vencu, Richard and Gordon, Cade and Wightman, Ross and Cherti, Mehdi and Coombes, Theo and Katta, Aarush and Mullis, Clayton and Wortsman, Mitchell and Schramowski, Patrick and Kundurthy, Srivatsa and Crowson, Katherine and Schmidt, Ludwig and Kaczmarczyk, Robert and Jitsev, Jenia},
+  title     = {{LAION-5B}: An Open Large-Scale Dataset for Training Next Generation Image-Text Models},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+  volume    = {35},
+  pages     = {25278--25294},
+  year      = {2022}
+}
+
+% Source: arXiv API (arXiv:2010.11929); published at ICLR 2021 (OpenReview)
+@inproceedings{dosovitskiy2021vit,
+  author    = {Dosovitskiy, Alexey and Beyer, Lucas and Kolesnikov, Alexander and Weissenborn, Dirk and Zhai, Xiaohua and Unterthiner, Thomas and Dehghani, Mostafa and Minderer, Matthias and Heigold, Georg and Gelly, Sylvain and Uszkoreit, Jakob and Houlsby, Neil},
+  title     = {An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2021}
+}
+
+% ---------------------------------------------------------------------
+% Prompt learning
+% ---------------------------------------------------------------------
+
+% Source: Crossref DOI 10.1007/s11263-022-01653-1
+@article{zhou2022coop,
+  author    = {Zhou, Kaiyang and Yang, Jingkang and Loy, Chen Change and Liu, Ziwei},
+  title     = {Learning to Prompt for Vision-Language Models},
+  journal   = {International Journal of Computer Vision},
+  volume    = {130},
+  number    = {9},
+  pages     = {2337--2348},
+  year      = {2022},
+  doi       = {10.1007/s11263-022-01653-1}
+}
+
+% Source: Crossref DOI 10.1109/CVPR52688.2022.01631
+@inproceedings{zhou2022cocoop,
+  author    = {Zhou, Kaiyang and Yang, Jingkang and Loy, Chen Change and Liu, Ziwei},
+  title     = {Conditional Prompt Learning for Vision-Language Models},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {16795--16804},
+  year      = {2022},
+  doi       = {10.1109/CVPR52688.2022.01631}
+}
+
+% Source: Crossref DOI 10.1109/CVPR52729.2023.01832
+@inproceedings{khattak2023maple,
+  author    = {Khattak, Muhammad Uzair and Rasheed, Hanoona and Maaz, Muhammad and Khan, Salman and Khan, Fahad Shahbaz},
+  title     = {{MaPLe}: Multi-modal Prompt Learning},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {19113--19122},
+  year      = {2023},
+  doi       = {10.1109/CVPR52729.2023.01832}
+}
+
+% Source: Crossref DOI 10.1007/978-3-031-19827-4_41; LNCS volume from Springer book page
+@inproceedings{jia2022vpt,
+  author    = {Jia, Menglin and Tang, Luming and Chen, Bor-Chun and Cardie, Claire and Belongie, Serge and Hariharan, Bharath and Lim, Ser-Nam},
+  title     = {Visual Prompt Tuning},
+  booktitle = {Computer Vision -- ECCV 2022},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13693},
+  pages     = {709--727},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-031-19827-4_41}
+}
+
+% ---------------------------------------------------------------------
+% Adapter- and cache-based few-shot adaptation
+% ---------------------------------------------------------------------
+
+% Source: Crossref DOI 10.1007/s11263-023-01891-x (online 2023, issue 2024)
+@article{gao2024clipadapter,
+  author    = {Gao, Peng and Geng, Shijie and Zhang, Renrui and Ma, Teli and Fang, Rongyao and Zhang, Yongfeng and Li, Hongsheng and Qiao, Yu},
+  title     = {{CLIP-Adapter}: Better Vision-Language Models with Feature Adapters},
+  journal   = {International Journal of Computer Vision},
+  volume    = {132},
+  number    = {2},
+  pages     = {581--595},
+  year      = {2024},
+  doi       = {10.1007/s11263-023-01891-x}
+}
+
+% Source: Crossref DOI 10.1007/978-3-031-19833-5_29; LNCS volume from Springer book page
+@inproceedings{zhang2022tipadapter,
+  author    = {Zhang, Renrui and Zhang, Wei and Fang, Rongyao and Gao, Peng and Li, Kunchang and Dai, Jifeng and Qiao, Yu and Li, Hongsheng},
+  title     = {{Tip-Adapter}: Training-Free Adaption of {CLIP} for Few-Shot Classification},
+  booktitle = {Computer Vision -- ECCV 2022},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13695},
+  pages     = {493--510},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-031-19833-5_29}
+}
+
+% Source: Crossref DOI 10.1109/CVPR52729.2023.01049
+@inproceedings{yu2023taskres,
+  author    = {Yu, Tao and Lu, Zhihe and Jin, Xin and Chen, Zhibo and Wang, Xinchao},
+  title     = {Task Residual for Tuning Vision-Language Models},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {10899--10909},
+  year      = {2023},
+  doi       = {10.1109/CVPR52729.2023.01049}
+}
+
+% Source: Crossref DOI 10.1109/ICCV51070.2023.00246
+@inproceedings{zhu2023ape,
+  author    = {Zhu, Xiangyang and Zhang, Renrui and He, Bowei and Zhou, Aojun and Wang, Dong and Zhao, Bin and Gao, Peng},
+  title     = {Not All Features Matter: Enhancing Few-shot {CLIP} with Adaptive Prior Refinement},
+  booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {2605--2615},
+  year      = {2023},
+  doi       = {10.1109/ICCV51070.2023.00246}
+}
+
+% ---------------------------------------------------------------------
+% Linear probing, projector fine-tuning and robust fine-tuning
+% ---------------------------------------------------------------------
+
+% Source: arXiv API (arXiv:2410.05270). arXiv comment lists "WACV 2026";
+% the proceedings version (pages/DOI) could not be verified, so the
+% arXiv preprint is cited.
+@misc{fahes2024prolip,
+  author        = {Fahes, Mohammad and Vu, Tuan-Hung and Bursuc, Andrei and P{\'e}rez, Patrick and de Charette, Raoul},
+  title         = {{CLIP}'s Visual Embedding Projector is a Few-shot Cornucopia},
+  howpublished  = {arXiv preprint arXiv:2410.05270},
+  eprint        = {2410.05270},
+  archiveprefix = {arXiv},
+  year          = {2024}
+}
+
+% Source: Crossref DOI 10.1109/CVPR52688.2022.00780
+@inproceedings{wortsman2022wiseft,
+  author    = {Wortsman, Mitchell and Ilharco, Gabriel and Kim, Jong Wook and Li, Mike and Kornblith, Simon and Roelofs, Rebecca and Gontijo Lopes, Raphael and Hajishirzi, Hannaneh and Farhadi, Ali and Namkoong, Hongseok and Schmidt, Ludwig},
+  title     = {Robust Fine-Tuning of Zero-Shot Models},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {7949--7961},
+  year      = {2022},
+  doi       = {10.1109/CVPR52688.2022.00780}
+}
+
+% Source: arXiv API (arXiv:2202.10054, comment "ICLR (Oral) 2022")
+@inproceedings{kumar2022lpft,
+  author    = {Kumar, Ananya and Raghunathan, Aditi and Jones, Robbie and Ma, Tengyu and Liang, Percy},
+  title     = {Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022}
+}
+
+% Source: Crossref DOI 10.1109/CVPR52729.2023.01852
+@inproceedings{lin2023crossmodal,
+  author    = {Lin, Zhiqiu and Yu, Samuel and Kuang, Zhiyi and Pathak, Deepak and Ramanan, Deva},
+  title     = {Multimodality Helps Unimodality: Cross-Modal Few-Shot Learning with Multimodal Models},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {19325--19337},
+  year      = {2023},
+  doi       = {10.1109/CVPR52729.2023.01852}
+}
+
+% Source: Crossref DOI 10.1109/CVPR52733.2024.02235
+@inproceedings{silvarodriguez2024clap,
+  author    = {Silva-Rodr{\'i}guez, Julio and Hajimiri, Sina and Ben Ayed, Ismail and Dolz, Jose},
+  title     = {A Closer Look at the Few-Shot Adaptation of Large Vision-Language Models},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {23681--23690},
+  year      = {2024},
+  doi       = {10.1109/CVPR52733.2024.02235}
+}
+
+% ---------------------------------------------------------------------
+% Datasets
+% ---------------------------------------------------------------------
+
+% Source: Crossref DOI 10.1109/JSTARS.2019.2918242
+@article{helber2019eurosat,
+  author    = {Helber, Patrick and Bischke, Benjamin and Dengel, Andreas and Borth, Damian},
+  title     = {{EuroSAT}: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification},
+  journal   = {IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing},
+  volume    = {12},
+  number    = {7},
+  pages     = {2217--2226},
+  year      = {2019},
+  doi       = {10.1109/JSTARS.2019.2918242}
+}
+
+% Source: Crossref DOI 10.1109/CVPR.2014.461
+@inproceedings{cimpoi2014dtd,
+  author    = {Cimpoi, Mircea and Maji, Subhransu and Kokkinos, Iasonas and Mohamed, Sammy and Vedaldi, Andrea},
+  title     = {Describing Textures in the Wild},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {3606--3613},
+  year      = {2014},
+  doi       = {10.1109/CVPR.2014.461}
+}
+
+% Source: Crossref DOI 10.1109/ICVGIP.2008.47
+@inproceedings{nilsback2008flowers,
+  author    = {Nilsback, Maria-Elena and Zisserman, Andrew},
+  title     = {Automated Flower Classification over a Large Number of Classes},
+  booktitle = {Sixth Indian Conference on Computer Vision, Graphics \& Image Processing (ICVGIP)},
+  pages     = {722--729},
+  year      = {2008},
+  doi       = {10.1109/ICVGIP.2008.47}
+}
