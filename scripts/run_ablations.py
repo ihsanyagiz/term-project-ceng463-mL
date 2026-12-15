@@ -115,18 +115,30 @@ def load_cache(cache_dir: Path, model: str, dataset: str) -> Optional[CacheData]
         return None
     cache = torch.load(path, map_location="cpu", weights_only=False)
     splits = cache["splits"]
-    if "test" not in splits:
-        raise ValueError(f"{path} has no 'test' split")
-    pool_parts = [_split_from_dict(splits[s]) for s in splits if s != "test"]
-    if not pool_parts:
-        raise ValueError(f"{path} has no train/val split to draw few-shot samples from")
-    has_res = pool_parts[0].residual is not None
-    pool = Split(
-        torch.cat([p.pre for p in pool_parts]),
-        torch.cat([p.post for p in pool_parts]),
-        torch.cat([p.labels for p in pool_parts]),
-        torch.cat([p.residual for p in pool_parts]) if has_res else None,
-    )
+    if "pool" in splits and "test_indices" in cache:
+        full = _split_from_dict(splits["pool"])
+        test_indices = [int(i) for i in cache["test_indices"]]
+        test_set = set(test_indices)
+        trainval_indices = [i for i in range(len(full.labels)) if i not in test_set]
+        if not trainval_indices or not test_indices:
+            raise ValueError(f"{path} has empty train/val pool or test_indices")
+        pool = full.subset(trainval_indices)
+        test = full.subset(test_indices)
+        has_res = full.residual is not None
+    else:
+        if "test" not in splits:
+            raise ValueError(f"{path} has no 'test' split (or 'pool' + 'test_indices')")
+        pool_parts = [_split_from_dict(splits[s]) for s in splits if s != "test"]
+        if not pool_parts:
+            raise ValueError(f"{path} has no train/val split to draw few-shot samples from")
+        has_res = pool_parts[0].residual is not None
+        pool = Split(
+            torch.cat([p.pre for p in pool_parts]),
+            torch.cat([p.post for p in pool_parts]),
+            torch.cat([p.labels for p in pool_parts]),
+            torch.cat([p.residual for p in pool_parts]) if has_res else None,
+        )
+        test = _split_from_dict(splits["test"])
     projector = cache["projector"]
     b0 = projector.get("b0")
     if has_res and b0 is None:  # SigLIP layout without a bias: train a zero-initialised one
@@ -140,7 +152,7 @@ def load_cache(cache_dir: Path, model: str, dataset: str) -> Optional[CacheData]
         b0=(b0.float() if has_res else None),
         head=ZeroShotClassifier.head_from_projector(projector),
         pool=pool,
-        test=_split_from_dict(splits["test"]),
+        test=test,
     )
 
 
