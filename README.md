@@ -37,7 +37,9 @@ We systematically evaluate five adaptation paradigms across two vision-language 
 See [TASKS.md](TASKS.md) for the shared task chart, ownership (`ihsanyagiz`, `kişi1`, `kişi2`), branch naming rules, and PR guidelines.
 See [PAPER_GUIDE.md](PAPER_GUIDE.md) for the manuscript structure, Overleaf rules, and academic integrity checklist.
 
-## Quickstart *(updated once G00 is merged)*
+## Quickstart
+
+### Local (Development & Unit Tests)
 ```bash
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
@@ -45,3 +47,6 @@ python -m venv .venv
 pip install -r requirements.txt
 pytest
 ```
+
+### Google Colab T4 GPU (Full Feature Extraction & Experiments)
+Open [`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb) in Google Colab with a **T4 GPU** runtime and run all cells. It extracts CLIP ViT-B/16 and SigLIP ViT-B/16 features for EuroSAT, DTD, and Flowers102, runs all 6 adaptation methods across 1/4/16 shots × 3 seeds + ablations, and archives `results/` to Google Drive / browser download.

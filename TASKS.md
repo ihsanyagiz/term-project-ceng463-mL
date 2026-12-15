@@ -51,8 +51,8 @@ Durum etiketleri: `[ ] Yapılacak` · `[~] Devam Ediyor` · `[x] Tamamlandı`
 | **G03** | Zero-Shot ve Linear Probe yöntemleri + birim testleri (`src/methods/zero_shot.py`, `linear_probe.py`) | `kişi1` | `ozellik/g03-zs-linear-probe` | `G01`, `G02` | `[x]` |
 | **G04** | Tip-Adapter, Tip-Adapter-F ve CLIP-Adapter + birim testleri (`src/methods/tip_adapter.py`, `clip_adapter.py`) | `kişi2` | `ozellik/g04-adapter-yontemleri` | `G02` | `[x]` |
 | **G05** | ProLIP uygulaması (proximity loss $\lambda\lVert W-W_0\rVert_F^2$) + SigLIP projeksiyon uyarlaması (`src/methods/prolip.py`) | `ihsanyagiz` | `ozellik/g05-prolip` | `G02` | `[x]` |
-| **G06** | Ana deney motoru (`scripts/run_experiments.py`) + metrik & istatistiksel testler (`src/evaluation/`) — 3 veri seti × 3 shot × 3 seed | `kişi1` | `ozellik/g06-ana-deneyler` | `G03`, `G04`, `G05` | `[~]` |
-| **G07** | Ablation ($\lambda$ duyarlılığı, ceza terimi var/yok), confusion matrix & hata analizi (`scripts/run_ablations.py`) | `ihsanyagiz` | `ozellik/g07-ablation-hata` | `G05`, `G06` | `[~]` |
+| **G06** | Ana deney motoru (`scripts/run_experiments.py`) + metrik & istatistiksel testler (`src/evaluation/`) — 3 veri seti × 3 shot × 3 seed | `kişi1` | `ozellik/g06-ana-deneyler` | `G03`, `G04`, `G05` | `[x]` |
+| **G07** | Ablation ($\lambda$ duyarlılığı, ceza terimi var/yok), confusion matrix & hata analizi (`scripts/run_ablations.py`) | `ihsanyagiz` | `ozellik/g07-ablation-hata` | `G05`, `G06` | `[x]` |
 | **G08** | Hesaplama maliyeti (eğitim süresi, parametre sayısı, VRAM) + CLIP vs SigLIP karşılaştırma analizi | `kişi1` | `ozellik/g08-verimlilik-siglip` | `G06` | `[ ]` |
 | **G10** | Makale grafikleri (shot-accuracy eğrileri, $\lambda$ grafiği, confusion matrix, framework diyagramı) & LaTeX tablolar (`scripts/generate_plots.py`) | `kişi2` | `ozellik/g10-grafik-tablo` | `G06`, `G07` | `[ ]` |
 | **G11** | Literatür taraması: 15–30 **doğrulanmış** BibTeX kaydı (`paper/refs.bib`), karşılaştırmalı literatür tablosu, Sec. 1 & Sec. 2 taslağı | `kişi2` | `ozellik/g11-literatur-bibtex` | `G00` | `[x]` |
