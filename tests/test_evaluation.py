@@ -17,6 +17,8 @@ from src.evaluation.metrics import (
 from src.evaluation.stats import (
     aggregate_experiment_table,
     aggregate_seed_runs,
+    global_wilcoxon,
+    holm_bonferroni,
     mcnemar_test,
     paired_significance_test,
 )
@@ -308,3 +310,104 @@ class TestAggregateExperimentTable:
         assert len(out) == 1 and out.loc[0, "acc_std"] == 0.0 and out.loc[0, "n_runs"] == 1
         with pytest.raises(KeyError):
             aggregate_experiment_table(df, ["method"], ["nonexistent"])
+
+
+# ---------------------------------------------------------------- Holm-Bonferroni
+class TestHolmBonferroni:
+    def test_textbook_example(self):
+        # sorted p: 0.01, 0.02, 0.03, 0.04 (m=4) -> 0.04, 0.06, 0.06 (monotone), 0.06
+        p = [0.03, 0.01, 0.04, 0.02]
+        adj = holm_bonferroni(p)
+        np.testing.assert_allclose(adj, [0.06, 0.04, 0.06, 0.06])
+
+    def test_matches_statsmodels_formula(self):
+        rng = np.random.default_rng(0)
+        p = rng.uniform(0, 0.2, size=7)
+        adj = holm_bonferroni(p)
+        order = np.argsort(p)
+        m = len(p)
+        expected = np.empty(m)
+        running = 0.0
+        for rank, i in enumerate(order):
+            running = max(running, min(1.0, (m - rank) * p[i]))
+            expected[i] = running
+        np.testing.assert_allclose(adj, expected)
+        assert np.all(adj >= p) and np.all(adj <= 1.0)
+
+    def test_single_value_unchanged_and_clipped(self):
+        np.testing.assert_allclose(holm_bonferroni([0.2]), [0.2])
+        np.testing.assert_allclose(holm_bonferroni([0.6, 0.7]), [1.0, 1.0])
+
+    def test_nan_and_empty(self):
+        adj = holm_bonferroni([0.01, float("nan"), 0.04])
+        assert math.isnan(adj[1])
+        np.testing.assert_allclose(adj[[0, 2]], [0.02, 0.04])  # m = 2 (NaN excluded)
+        assert holm_bonferroni([]).size == 0
+
+    def test_rejections_are_subset_of_unadjusted(self):
+        p = np.array([0.001, 0.012, 0.02, 0.3, 0.049])
+        adj = holm_bonferroni(p)
+        assert set(np.flatnonzero(adj < 0.05)) <= set(np.flatnonzero(p < 0.05))
+        assert (adj < 0.05).tolist() == [True, True, False, False, False]
+
+    def test_invalid_p_raises(self):
+        with pytest.raises(ValueError):
+            holm_bonferroni([0.1, 1.5])
+
+
+# ---------------------------------------------------------------- global Wilcoxon
+def _runs_table(n_configs=18, seeds=(42, 123, 456, 789, 1024), gain=0.05, seed=0):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for c in range(n_configs):
+        base = rng.uniform(0.4, 0.9)
+        for s in seeds:
+            noise = rng.normal(0, 0.005)
+            rows.append({"model": f"m{c % 2}", "dataset": f"d{c // 6}", "shot": [1, 4, 16][(c // 2) % 3],
+                         "seed": s, "method": "prolip", "top1_acc": base + gain + noise})
+            rows.append({"model": f"m{c % 2}", "dataset": f"d{c // 6}", "shot": [1, 4, 16][(c // 2) % 3],
+                         "seed": s, "method": "zero_shot", "top1_acc": base + rng.normal(0, 0.005)})
+            rows.append({"model": f"m{c % 2}", "dataset": f"d{c // 6}", "shot": [1, 4, 16][(c // 2) % 3],
+                         "seed": s, "method": "linear_probe", "top1_acc": base + rng.normal(0, 0.02)})
+    return pd.DataFrame(rows)
+
+
+class TestGlobalWilcoxon:
+    def test_18_configs_and_columns(self):
+        df = _runs_table()
+        out = global_wilcoxon(df, "prolip", config_cols=["model", "dataset", "shot"])
+        assert set(out["method_b"]) == {"zero_shot", "linear_probe"}
+        assert (out["method_a"] == "prolip").all()
+        assert (out["n_configs"] == 18).all()
+        for col in ["n_configs", "mean_diff", "wilcoxon_pvalue", "t_pvalue", "wilcoxon_p_holm"]:
+            assert col in out.columns
+        zs = out.set_index("method_b").loc["zero_shot"]
+        assert zs["mean_diff"] > 0.04 and zs["n_wins"] == 18
+        assert zs["wilcoxon_pvalue"] < 1e-4 and zs["t_pvalue"] < 1e-4
+        assert zs["wilcoxon_p_holm"] >= zs["wilcoxon_pvalue"]
+
+    def test_uses_seed_means(self):
+        df = _runs_table(n_configs=6)
+        out = global_wilcoxon(df, "prolip", baselines=["zero_shot"]).iloc[0]
+        means = df.groupby(["model", "dataset", "shot", "method"])["top1_acc"].mean().unstack("method")
+        ref = paired_significance_test(means["prolip"].to_numpy(), means["zero_shot"].to_numpy())
+        assert out["mean_diff"] == pytest.approx(ref["mean_diff"])
+        assert out["wilcoxon_pvalue"] == pytest.approx(ref["wilcoxon_pvalue"])
+        assert out["t_pvalue"] == pytest.approx(ref["t_pvalue"])
+
+    def test_only_shared_configs_are_paired(self):
+        df = _runs_table(n_configs=6)
+        drop = (df["method"] == "zero_shot") & (df["dataset"] == "d0") & (df["shot"] == 1)
+        out = global_wilcoxon(df[~drop], "prolip", baselines=["zero_shot"])
+        assert out.iloc[0]["n_configs"] == 6 - int(df[drop][["model", "shot"]].drop_duplicates().shape[0])
+
+    def test_no_difference(self):
+        df = _runs_table(n_configs=5, gain=0.0)
+        df.loc[df["method"] == "prolip", "top1_acc"] = df.loc[df["method"] == "zero_shot", "top1_acc"].to_numpy()
+        out = global_wilcoxon(df, "prolip", baselines=["zero_shot"]).iloc[0]
+        assert out["mean_diff"] == 0 and out["wilcoxon_pvalue"] == 1.0 and out["n_ties"] == 5
+
+    def test_missing_reference_returns_empty(self):
+        df = _runs_table(n_configs=2)
+        out = global_wilcoxon(df[df["method"] != "prolip"], "prolip")
+        assert out.empty and "wilcoxon_pvalue" in out.columns

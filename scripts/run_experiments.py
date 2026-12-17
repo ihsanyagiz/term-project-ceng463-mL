@@ -18,11 +18,21 @@ Outputs (``--output-dir``, default ``results/``):
 
 * ``main_results.csv`` -- one row per (model, dataset, method, shot, seed).
 * ``main_summary.csv`` -- mean / std / 95 % CI over seeds per (model, dataset, method, shot).
-* ``significance.csv`` -- McNemar test ProLIP vs every other method per (model, dataset, shot, seed).
+* ``significance.csv`` -- McNemar test ProLIP vs every other method per (model, dataset, shot, seed),
+  with ``p_holm``: Holm-Bonferroni adjusted p-value within that (model, dataset, shot, seed) family
+  (ProLIP vs all baselines).
+* ``significance_summary.csv`` -- per (model, dataset, shot, baseline): ``n_seeds``, ``n_seeds_sig``
+  (seeds with ``p_holm < 0.05``), ``all_seeds_sig`` (significant on every seed; the primary
+  significance claim) and the same counts restricted to seeds where ProLIP is the better method.
+* ``global_wilcoxon.csv`` -- secondary cross-configuration test: seed-mean top-1 accuracy of ProLIP vs
+  each baseline paired over the (model x dataset x shot) configurations (18 in the full grid);
+  Wilcoxon signed-rank + paired t-test, Holm-adjusted over baselines.
+* ``run_metadata.json`` -- provenance: ``git_commit`` and the settings of every invocation.
 * ``predictions/{model}_{dataset}_shot{K}_seed{S}.npz`` -- ``y_true``, ``test_indices`` and
   ``pred_{method}`` for every method.
 
-All three CSVs are rewritten after every (model, dataset, shot, seed) so an interrupted
+Every CSV carries a ``git_commit`` column (short hash of the code that produced the row, or
+``"unknown"`` outside a git checkout). All CSVs are rewritten after every (model, dataset, shot, seed) so an interrupted
 (e.g. Colab) session loses at most one run. Rows already in ``main_results.csv`` for
 configurations that are not re-run are kept; with ``--skip-existing`` a configuration whose
 rows and ``.npz`` already cover the requested methods is not recomputed.
@@ -36,11 +46,13 @@ wall-clock time of the whole fit including every hyperparameter candidate.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
+import subprocess
 import sys
 import time
 import warnings
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -56,7 +68,12 @@ from sklearn.exceptions import ConvergenceWarning  # noqa: E402
 
 from src.data.splits import make_few_shot_splits  # noqa: E402
 from src.evaluation.metrics import compute_classification_metrics, measure_inference_latency  # noqa: E402
-from src.evaluation.stats import aggregate_experiment_table, mcnemar_test  # noqa: E402
+from src.evaluation.stats import (  # noqa: E402
+    aggregate_experiment_table,
+    global_wilcoxon,
+    holm_bonferroni,
+    mcnemar_test,
+)
 from src.methods.clip_adapter import select_best_clip_adapter  # noqa: E402
 from src.methods.linear_probe import DEFAULT_C_GRID, LinearProbeClassifier  # noqa: E402
 from src.methods.prolip import ProLIPConfig, select_best_prolip  # noqa: E402
@@ -67,12 +84,15 @@ from src.utils.seed import set_seed  # noqa: E402
 
 METHODS: Tuple[str, ...] = ("zero_shot", "linear_probe", "tip_adapter", "tip_adapter_f", "clip_adapter", "prolip")
 REFERENCE_METHOD = "prolip"
+DEFAULT_SEEDS: Tuple[int, ...] = (42, 123, 456, 789, 1024)
+DEFAULT_SHOTS: Tuple[int, ...] = (1, 4, 16)
+ALPHA = 0.05  # family-wise significance level (Holm-Bonferroni)
 RUN_KEY = ["model", "dataset", "shot", "seed"]
 RESULT_COLUMNS = [
     "model", "dataset", "method", "shot", "seed",
     "top1_acc", "macro_f1", "macro_precision", "macro_recall",
     "train_time_sec", "search_time_sec", "infer_ms_per_sample", "trainable_params",
-    "best_hparams_json",
+    "best_hparams_json", "git_commit",
 ]
 SUMMARY_METRICS = [
     "top1_acc", "macro_f1", "macro_precision", "macro_recall",
@@ -81,7 +101,25 @@ SUMMARY_METRICS = [
 SIGNIFICANCE_COLUMNS = [
     "model", "dataset", "shot", "seed", "method_a", "method_b",
     "n01", "n10", "n_discordant", "statistic", "p_value", "test", "acc_prolip", "acc_other",
+    "p_holm", "git_commit",
 ]
+SIG_SUMMARY_KEY = ["model", "dataset", "shot", "method_a", "method_b"]
+SIG_SUMMARY_COLUMNS = SIG_SUMMARY_KEY + [
+    "n_seeds", "n_seeds_sig", "all_seeds_sig", "n_seeds_sig_prolip_better", "all_seeds_sig_prolip_better",
+    "mean_acc_diff", "max_p_holm", "git_commit",
+]
+# Columns added after the first Colab runs: tolerated as missing when reading older CSVs.
+OPTIONAL_COLUMNS = {"git_commit": "unknown", "p_holm": float("nan")}
+
+
+def get_git_commit(repo: Path = ROOT) -> str:
+    """Short hash of ``HEAD`` (``git rev-parse --short HEAD``) or ``"unknown"`` without git."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(repo), capture_output=True,
+                             text=True, timeout=10, check=True)
+        return out.stdout.strip() or "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
 
 
 @dataclass
@@ -231,8 +269,12 @@ def run_method(method: str, data: dict, split, head: dict, rc: RunConfig, device
 
 
 # ---------------------------------------------------------------- one run
-def significance_rows(key: Dict[str, Any], y_true: np.ndarray, preds: Dict[str, np.ndarray]) -> List[dict]:
-    """McNemar test of ProLIP against every other method on the same test set."""
+def significance_rows(key: Dict[str, Any], y_true: np.ndarray, preds: Dict[str, np.ndarray],
+                      git_commit: str = "unknown") -> List[dict]:
+    """McNemar test of ProLIP against every other method on the same test set.
+
+    ``p_holm`` is filled in by :func:`add_holm_column` (it depends on the whole family).
+    """
     if REFERENCE_METHOD not in preds:
         return []
     rows = []
@@ -243,12 +285,13 @@ def significance_rows(key: Dict[str, Any], y_true: np.ndarray, preds: Dict[str, 
         rows.append({**key, "method_a": REFERENCE_METHOD, "method_b": other,
                      "n01": r["n01"], "n10": r["n10"], "n_discordant": r["n_discordant"],
                      "statistic": r["statistic"], "p_value": r["p_value"], "test": r["method"],
-                     "acc_prolip": r["acc_a"], "acc_other": r["acc_b"]})
+                     "acc_prolip": r["acc_a"], "acc_other": r["acc_b"], "p_holm": float("nan"),
+                     "git_commit": git_commit})
     return rows
 
 
 def run_single(data: dict, model: str, dataset: str, shot: int, seed: int, methods: Sequence[str],
-               rc: RunConfig, device: str) -> Tuple[List[dict], Dict[str, np.ndarray], np.ndarray, List[int]]:
+               rc: RunConfig, device: str, git_commit: str = "unknown") -> Tuple[List[dict], Dict[str, np.ndarray], np.ndarray, List[int]]:
     """Run all ``methods`` for one (model, dataset, shot, seed)."""
     split = make_few_shot_splits(data["labels"].tolist(), shots=shot, seed=seed, test_indices=data["test_indices"])
     head = ZeroShotClassifier.head_from_projector(data["projector"])
@@ -267,6 +310,7 @@ def run_single(data: dict, model: str, dataset: str, shot: int, seed: int, metho
             "train_time_sec": res.train_time_sec, "search_time_sec": res.search_time_sec,
             "infer_ms_per_sample": res.infer_ms_per_sample, "trainable_params": res.trainable_params,
             "best_hparams_json": json.dumps(res.hparams, sort_keys=True),
+            "git_commit": git_commit,
         })
         print(f"  {model}/{dataset} K={shot} seed={seed} {method:<13} acc={m['top1_acc']:.4f} "
               f"f1={m['macro_f1']:.4f} ({res.search_time_sec:.1f}s) {res.hparams}", flush=True)
@@ -279,9 +323,13 @@ def prediction_path(output_dir: Path, model: str, dataset: str, shot: int, seed:
 
 
 def _read_csv(path: Path, columns: Sequence[str]) -> pd.DataFrame:
+    """Read an existing output CSV; older files lacking only ``OPTIONAL_COLUMNS`` are upgraded."""
     if path.exists():
         df = pd.read_csv(path)
-        if all(c in df.columns for c in columns):
+        missing = [c for c in columns if c not in df.columns]
+        if all(c in OPTIONAL_COLUMNS for c in missing):
+            for c in missing:
+                df[c] = OPTIONAL_COLUMNS[c]
             return df[list(columns)]
     return pd.DataFrame(columns=list(columns))
 
@@ -305,22 +353,94 @@ def _atomic_to_csv(df: pd.DataFrame, path: Path) -> None:
     tmp.replace(path)
 
 
-def write_outputs(results: pd.DataFrame, significance: pd.DataFrame, output_dir: Path) -> Dict[str, Path]:
+def add_holm_column(significance: pd.DataFrame, family_key: Sequence[str] = RUN_KEY) -> pd.DataFrame:
+    """Holm-Bonferroni ``p_holm`` within every (model, dataset, shot, seed) family (ProLIP vs all baselines)."""
+    sig = significance.copy()
+    if not len(sig):
+        return sig
+    sig["p_holm"] = np.nan
+    for _, idx in sig.groupby(list(family_key), sort=False).groups.items():
+        sig.loc[idx, "p_holm"] = holm_bonferroni(pd.to_numeric(sig.loc[idx, "p_value"]).to_numpy())
+    return sig
+
+
+def significance_summary(significance: pd.DataFrame, alpha: float = ALPHA,
+                         git_commit: str = "unknown") -> pd.DataFrame:
+    """Per (model, dataset, shot, baseline): on how many seeds ProLIP differs significantly (``p_holm < alpha``).
+
+    ``all_seeds_sig`` is the primary significance criterion: the difference must survive the Holm
+    correction on every seed. The ``*_prolip_better`` columns additionally require ProLIP to have the
+    higher test accuracy on that seed.
+    """
+    if not len(significance):
+        return pd.DataFrame(columns=SIG_SUMMARY_COLUMNS)
+    rows = []
+    for key, g in significance.groupby(SIG_SUMMARY_KEY, sort=True):
+        p = pd.to_numeric(g["p_holm"], errors="coerce")
+        sig = (p < alpha).to_numpy()
+        better = (pd.to_numeric(g["acc_prolip"]) > pd.to_numeric(g["acc_other"])).to_numpy()
+        n = int(len(g))
+        rows.append({
+            **dict(zip(SIG_SUMMARY_KEY, key)),
+            "n_seeds": n,
+            "n_seeds_sig": int(sig.sum()),
+            "all_seeds_sig": bool(n > 0 and sig.all()),
+            "n_seeds_sig_prolip_better": int((sig & better).sum()),
+            "all_seeds_sig_prolip_better": bool(n > 0 and (sig & better).all()),
+            "mean_acc_diff": float((pd.to_numeric(g["acc_prolip"]) - pd.to_numeric(g["acc_other"])).mean()),
+            "max_p_holm": float(p.max()),
+            "git_commit": git_commit,
+        })
+    return pd.DataFrame(rows, columns=SIG_SUMMARY_COLUMNS)
+
+
+def write_outputs(results: pd.DataFrame, significance: pd.DataFrame, output_dir: Path,
+                  git_commit: Optional[str] = None) -> Dict[str, Path]:
     output_dir = ensure_dir(output_dir)
+    git_commit = git_commit or get_git_commit()
     results = results.sort_values(["model", "dataset", "method", "shot", "seed"]).reset_index(drop=True)
     paths = {
         "main_results": output_dir / "main_results.csv",
         "main_summary": output_dir / "main_summary.csv",
         "significance": output_dir / "significance.csv",
+        "significance_summary": output_dir / "significance_summary.csv",
+        "global_wilcoxon": output_dir / "global_wilcoxon.csv",
     }
     _atomic_to_csv(results, paths["main_results"])
     summary = aggregate_experiment_table(results, ["model", "dataset", "method", "shot"], SUMMARY_METRICS) \
         if len(results) else pd.DataFrame()
+    if len(summary):
+        summary["git_commit"] = git_commit
     _atomic_to_csv(summary, paths["main_summary"])
     if len(significance):
+        significance = add_holm_column(significance)
         significance = significance.sort_values(RUN_KEY + ["method_b"]).reset_index(drop=True)
     _atomic_to_csv(significance, paths["significance"])
+    _atomic_to_csv(significance_summary(significance, git_commit=git_commit), paths["significance_summary"])
+    gw = global_wilcoxon(results, REFERENCE_METHOD, config_cols=["model", "dataset", "shot"],
+                         metric="top1_acc") if len(results) else pd.DataFrame()
+    if len(gw):
+        gw["git_commit"] = git_commit
+    _atomic_to_csv(gw, paths["global_wilcoxon"])
     return paths
+
+
+def write_run_metadata(output_dir: Path, info: Dict[str, Any]) -> Path:
+    """Append this invocation's provenance to ``run_metadata.json`` (``git_commit`` = latest)."""
+    path = Path(output_dir) / "run_metadata.json"
+    meta: Dict[str, Any] = {}
+    if path.exists():
+        try:
+            meta = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            meta = {}
+    invocations = list(meta.get("invocations", []))
+    invocations.append(info)
+    meta = {"git_commit": info["git_commit"], "invocations": invocations}
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(meta, indent=2, default=str), encoding="utf-8")
+    tmp.replace(path)
+    return path
 
 
 def _already_done(results: pd.DataFrame, output_dir: Path, key: Dict[str, Any], methods: Sequence[str]) -> bool:
@@ -342,14 +462,14 @@ def run_experiments(
     output_dir: Path,
     models: Sequence[str],
     datasets: Sequence[str],
-    shots: Sequence[int] = (1, 4, 16),
-    seeds: Sequence[int] = (42, 123, 456),
+    shots: Sequence[int] = DEFAULT_SHOTS,
+    seeds: Sequence[int] = DEFAULT_SEEDS,
     methods: Sequence[str] = METHODS,
     device: str = "auto",
     skip_existing: bool = False,
     run_config: Optional[RunConfig] = None,
 ) -> Dict[str, Path]:
-    """Run the full grid and write all outputs; returns the paths of the three CSVs."""
+    """Run the full grid and write all outputs; returns the paths of the output CSVs."""
     rc = run_config or RunConfig()
     device = resolve_device(device)
     methods = list(methods)
@@ -359,10 +479,18 @@ def run_experiments(
     output_dir = ensure_dir(output_dir)
     ensure_dir(output_dir / "predictions")
 
+    git_commit = get_git_commit()
+    write_run_metadata(output_dir, {
+        "git_commit": git_commit,
+        "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "models": list(models), "datasets": list(datasets), "shots": [int(s) for s in shots],
+        "seeds": [int(s) for s in seeds], "methods": methods, "device": device,
+        "skip_existing": bool(skip_existing), "alpha": ALPHA, "run_config": asdict(rc),
+    })
     results = _read_csv(output_dir / "main_results.csv", RESULT_COLUMNS)
     significance = _read_csv(output_dir / "significance.csv", SIGNIFICANCE_COLUMNS)
-    paths = write_outputs(results, significance, output_dir)
-    print(f"[run] device={device} methods={methods} shots={list(shots)} seeds={list(seeds)}")
+    paths = write_outputs(results, significance, output_dir, git_commit)
+    print(f"[run] git_commit={git_commit} device={device} methods={methods} shots={list(shots)} seeds={list(seeds)}")
 
     for model in models:
         for dataset in datasets:
@@ -378,7 +506,7 @@ def run_experiments(
                         print(f"  skip existing {key}")
                         continue
                     rows, preds, y_true, test_idx = run_single(data, model, dataset, int(shot), int(seed),
-                                                               methods, rc, device)
+                                                               methods, rc, device, git_commit)
                     npz_path = prediction_path(output_dir, model, dataset, int(shot), int(seed))
                     all_preds = {}  # keep predictions of methods not re-run in this call
                     if npz_path.exists():
@@ -388,9 +516,10 @@ def run_experiments(
                     np.savez_compressed(npz_path, y_true=y_true, test_indices=np.asarray(test_idx, dtype=np.int64),
                                         **{f"pred_{m}": p for m, p in all_preds.items()})
                     results = _replace_run(results, rows, key, RESULT_COLUMNS)
-                    significance = _replace_run(significance, significance_rows(key, y_true, all_preds),
+                    significance = _replace_run(significance,
+                                                significance_rows(key, y_true, all_preds, git_commit),
                                                 key, SIGNIFICANCE_COLUMNS)
-                    paths = write_outputs(results, significance, output_dir)  # flush after every run
+                    paths = write_outputs(results, significance, output_dir, git_commit)  # flush every run
             print(f"[run] {model}/{dataset} done in {time.perf_counter() - t_md:.1f}s -> {paths['main_results']}")
             del data
     return paths
@@ -428,8 +557,8 @@ def main(argv=None) -> Dict[str, Path]:
         output_dir=_resolve(args.output_dir or cfg["paths"]["results_dir"]),
         models=models,
         datasets=datasets,
-        shots=args.shots or cfg.get("shots", [1, 4, 16]),
-        seeds=args.seeds or cfg.get("seeds", [42, 123, 456]),
+        shots=args.shots or cfg.get("shots", list(DEFAULT_SHOTS)),
+        seeds=args.seeds or cfg.get("seeds", list(DEFAULT_SEEDS)),
         methods=methods,
         device=args.device,
         skip_existing=args.skip_existing,

@@ -6,7 +6,8 @@ datasets:
   - flowers102
 
 shots: [1, 4, 16]
-seeds: [42, 123, 456]
+# Frozen protocol (PROTOCOL.md): 5 seeds for every (model, dataset, shot).
+seeds: [42, 123, 456, 789, 1024]
 
 models:
   clip_vit_b16:

@@ -1,11 +1,16 @@
 """Statistical aggregation and significance testing for few-shot experiments.
 
 * :func:`aggregate_seed_runs` -- mean / std / SEM / 95 % t-confidence interval
-  over repeated runs (seeds 42, 123, 456 in this project).
+  over repeated runs (seeds 42, 123, 456, 789, 1024 in this project).
 * :func:`paired_significance_test` -- paired t-test + Wilcoxon signed-rank
   test between two methods evaluated on the same seeds / samples.
 * :func:`mcnemar_test` -- McNemar test between two classifiers' predictions on
   the same test set (exact binomial or continuity-corrected chi-square).
+* :func:`holm_bonferroni` -- Holm-Bonferroni step-down adjusted p-values for
+  one family of tests (FWER control).
+* :func:`global_wilcoxon` -- secondary cross-configuration test: seed-averaged
+  scores of a reference method vs every other method, paired over
+  configurations (e.g. model x dataset x shot).
 * :func:`aggregate_experiment_table` -- raw run table -> per-configuration
   summary table (mean / std / CI over seeds).
 
@@ -27,6 +32,8 @@ __all__ = [
     "aggregate_seed_runs",
     "paired_significance_test",
     "mcnemar_test",
+    "holm_bonferroni",
+    "global_wilcoxon",
     "aggregate_experiment_table",
 ]
 
@@ -211,6 +218,91 @@ def mcnemar_test(
         "acc_a": float(ca.mean()) if n else float("nan"),
         "acc_b": float(cb.mean()) if n else float("nan"),
     }
+
+
+def holm_bonferroni(p_values: Sequence[float]) -> np.ndarray:
+    """Holm-Bonferroni step-down adjusted p-values for one family of tests.
+
+    With the ``m`` non-NaN p-values sorted ascending, ``p_(1) <= ... <= p_(m)``,
+    the adjusted values are
+
+        ``p_holm_(i) = min(1, max_{j <= i} (m - j + 1) * p_(j))``
+
+    and are returned in the **original order**. Rejecting every hypothesis with
+    ``p_holm < alpha`` controls the family-wise error rate at ``alpha``.
+    NaN inputs stay NaN and do not count towards ``m``. An empty input gives an
+    empty array.
+    """
+    p = _as_float_array(p_values)
+    out = np.full(p.shape, np.nan, dtype=np.float64)
+    valid = np.flatnonzero(~np.isnan(p))
+    m = int(valid.size)
+    if m == 0:
+        return out
+    if np.any((p[valid] < 0) | (p[valid] > 1)):
+        raise ValueError("p-values must lie in [0, 1].")
+    order = valid[np.argsort(p[valid], kind="mergesort")]  # stable: ties keep input order
+    adj = np.minimum(1.0, (m - np.arange(m)) * p[order])
+    out[order] = np.minimum(1.0, np.maximum.accumulate(adj))
+    return out
+
+
+def global_wilcoxon(
+    df: pd.DataFrame,
+    reference: str,
+    config_cols: Sequence[str] = ("model", "dataset", "shot"),
+    method_col: str = "method",
+    metric: str = "top1_acc",
+    baselines: Sequence[str] | None = None,
+) -> pd.DataFrame:
+    """Cross-configuration paired test of ``reference`` against every baseline.
+
+    The per-run table ``df`` (one row per seed) is first averaged over seeds
+    within every ``config_cols + [method_col]`` group; the reference and each
+    baseline are then paired over the configurations both cover, and compared
+    with :func:`paired_significance_test` (Wilcoxon signed-rank + paired t-test).
+    ``mean_diff = mean(reference - baseline)`` (positive -> reference better).
+
+    Returns one row per baseline with ``method_a, method_b, metric, n_configs,
+    n_wins, n_losses, n_ties, mean_diff, std_diff, wilcoxon_stat,
+    wilcoxon_pvalue, t_stat, t_pvalue, wilcoxon_p_holm`` (Holm over the
+    baselines' Wilcoxon p-values). Empty frame (same columns) if ``reference``
+    is absent.
+    """
+    config_cols = list(config_cols)
+    columns = ["method_a", "method_b", "metric", "n_configs", "n_wins", "n_losses", "n_ties",
+               "mean_diff", "std_diff", "wilcoxon_stat", "wilcoxon_pvalue", "t_stat", "t_pvalue",
+               "wilcoxon_p_holm"]
+    missing = [c for c in config_cols + [method_col, metric] if c not in df.columns]
+    if missing:
+        raise KeyError(f"Columns not found in DataFrame: {missing}")
+    if not len(df) or reference not in set(df[method_col]):
+        return pd.DataFrame(columns=columns)
+
+    d = df[config_cols + [method_col]].copy()
+    d[metric] = pd.to_numeric(df[metric], errors="coerce")
+    means = d.groupby(config_cols + [method_col], sort=True)[metric].mean().unstack(method_col)
+    if baselines is None:
+        baselines = [m for m in means.columns if m != reference]
+    rows = []
+    for other in baselines:
+        if other == reference or other not in means.columns:
+            continue
+        pair = means[[reference, other]].dropna()
+        diff = (pair[reference] - pair[other]).to_numpy()
+        r = paired_significance_test(pair[reference].to_numpy(), pair[other].to_numpy())
+        rows.append({
+            "method_a": reference, "method_b": other, "metric": metric,
+            "n_configs": int(r["n"]),
+            "n_wins": int(np.sum(diff > 0)), "n_losses": int(np.sum(diff < 0)), "n_ties": int(np.sum(diff == 0)),
+            "mean_diff": r["mean_diff"], "std_diff": r["std_diff"],
+            "wilcoxon_stat": r["wilcoxon_stat"], "wilcoxon_pvalue": r["wilcoxon_pvalue"],
+            "t_stat": r["t_stat"], "t_pvalue": r["t_pvalue"],
+        })
+    out = pd.DataFrame(rows, columns=columns)
+    if len(out):
+        out["wilcoxon_p_holm"] = holm_bonferroni(out["wilcoxon_pvalue"].to_numpy())
+    return out
 
 
 def aggregate_experiment_table(

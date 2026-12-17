@@ -10,17 +10,24 @@ Inputs are the caches written by ``scripts/extract_features.py``
 (``{cache_dir}/{model}_{dataset}.pt``). Outputs in ``--output-dir``:
 
 * ``prolip_lambda_ablation.csv`` -- ProLIP trained for every ``lam`` in ``--lambdas``
-  (``lam=0.0`` = no proximity penalty): ``model, dataset, shot, seed, lam, lr, train_acc,
-  val_acc, test_acc, test_macro_f1, weight_shift_fro, train_time_sec``.
+  (``lam=0.0`` = no proximity penalty; fixed ``lr=1e-4`` by default): ``model, dataset, shot,
+  seed, lam, lr, train_acc, val_acc, test_acc, test_macro_f1, weight_shift_fro, train_time_sec,
+  final_train_loss, git_commit``. ``final_train_loss`` is the last-epoch training loss
+  (``adapter.history["loss"][-1]``) -- a convergence check for large ``lam``.
 * ``clip_adapter_sensitivity.csv`` -- CLIP-Adapter ``residual_ratio`` sweep:
-  ``model, dataset, shot, seed, residual_ratio, lr, val_acc, test_acc, test_macro_f1, train_time_sec``.
+  ``model, dataset, shot, seed, residual_ratio, lr, val_acc, test_acc, test_macro_f1, train_time_sec,
+  git_commit``.
 * ``tip_adapter_sensitivity.csv`` -- training-free Tip-Adapter ``alpha x beta`` grid:
-  ``model, dataset, shot, seed, alpha, beta, val_acc, test_acc, test_macro_f1``.
+  ``model, dataset, shot, seed, alpha, beta, val_acc, test_acc, test_macro_f1, git_commit``.
 * ``confusion_{model}_{dataset}_shot{K}.npy`` -- ProLIP test confusion matrix (best-val
   ``lam`` per seed), summed over seeds; ``confusion_{model}_{dataset}_zero_shot.npy`` --
   zero-shot test confusion matrix (deterministic, single evaluation).
 * ``error_analysis.json`` -- top confused pairs of both methods and, for each of the
-  zero-shot top pairs, how its confusion rate changed after ProLIP.
+  zero-shot top pairs, how its confusion rate changed after ProLIP (with ``git_commit``).
+* ``ablation_config.json`` (last invocation) and ``ablation_config_{analysis}.json`` (per analysis,
+  so staged ``--only`` runs keep their own record) -- arguments + ``git_commit``.
+
+Every CSV row carries ``git_commit`` = ``git rev-parse --short HEAD`` (``"unknown"`` without git).
 
 Protocol: few-shot train/val indices are drawn per seed with
 :func:`src.data.splits.make_few_shot_splits` from the pool of all non-test cached splits;
@@ -32,6 +39,8 @@ accuracy only; test metrics are recorded for every grid point but never used to 
 from __future__ import annotations
 
 import argparse
+import datetime
+import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
@@ -64,6 +73,17 @@ DEFAULT_RESIDUAL_RATIOS = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 DEFAULT_TIP_ALPHAS = (0.1, 0.5, 1.0, 3.0, 10.0, 30.0)
 DEFAULT_TIP_BETAS = (1.0, 3.0, 5.5, 10.0)
 REPRESENTATIVE_SHOTS = (4, 16)
+DEFAULT_SEEDS = (42, 123, 456, 789, 1024)
+
+
+def get_git_commit(repo: Path = ROOT) -> str:
+    """Short hash of ``HEAD`` (``git rev-parse --short HEAD``) or ``"unknown"`` without git."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(repo), capture_output=True,
+                             text=True, timeout=10, check=True)
+        return out.stdout.strip() or "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
 
 
 # ---------------------------------------------------------------------- data
@@ -184,6 +204,7 @@ class SweepResult:
 class RunContext:
     args: argparse.Namespace
     device: str
+    git_commit: str = "unknown"
     prolip_memo: Dict[Tuple[str, str, int, int], SweepResult] = field(default_factory=dict)
 
 
@@ -236,6 +257,8 @@ def prolip_lambda_sweep(data: CacheData, fs: FewShot, shot: int, seed: int, ctx:
                 "test_macro_f1": test_m["macro_f1"],
                 "weight_shift_fro": ad.weight_shift(),
                 "train_time_sec": ad.train_time_sec,
+                "final_train_loss": float(ad.history["loss"][-1]) if ad.history["loss"] else float("nan"),
+                "git_commit": ctx.git_commit,
             }
         )
         if best is None or ad.val_acc > best[0].val_acc:  # ties -> smaller lam (grid order)
@@ -304,6 +327,7 @@ def run_clip_adapter(ctx: RunContext) -> List[dict]:
                     "test_acc": test_m["acc"],
                     "test_macro_f1": test_m["macro_f1"],
                     "train_time_sec": clf.train_time_sec,
+                    "git_commit": ctx.git_commit,
                 }
             )
         print(f"[clip_adapter] {data.model}/{data.dataset} K={shot} seed={seed}: {len(a.residual_ratios)} ratios done")
@@ -331,6 +355,7 @@ def run_tip_adapter(ctx: RunContext) -> List[dict]:
                         "val_acc": _acc(fs.val.labels, val_pred),
                         "test_acc": test_m["acc"],
                         "test_macro_f1": test_m["macro_f1"],
+                        "git_commit": ctx.git_commit,
                     }
                 )
         print(f"[tip_adapter] {data.model}/{data.dataset} K={shot} seed={seed}: "
@@ -449,6 +474,7 @@ def run_error_analysis(ctx: RunContext, out_dir: Path) -> dict:
             print(f"[error_analysis] {model}/{dataset} K={shot}: zero-shot acc={zs_m['acc']:.4f}, "
                   f"ProLIP acc={entry['prolip']['test_acc_mean']:.4f}, pairs {entry['summary']}")
     return {
+        "git_commit": ctx.git_commit,
         "shot": shot,
         "top_k": a.top_k,
         "rate_tol": a.rate_tol,
@@ -465,13 +491,14 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--models", nargs="+", default=["clip_vit_b16", "siglip_vit_b16"])
     p.add_argument("--datasets", nargs="+", default=["eurosat", "dtd", "flowers102"])
     p.add_argument("--shots", nargs="+", type=int, default=[1, 4, 16])
-    p.add_argument("--seeds", nargs="+", type=int, default=[42, 123, 456])
+    p.add_argument("--seeds", nargs="+", type=int, default=list(DEFAULT_SEEDS))
     p.add_argument("--device", default="auto", help="auto | cpu | cuda")
     p.add_argument("--only", nargs="+", default=["all"], choices=("all",) + ANALYSES)
     p.add_argument("--val-per-class", type=int, default=None, help="default min(K, 4) (CoOp protocol)")
     # ProLIP (analysis 1 + error analysis)
     p.add_argument("--lambdas", nargs="+", type=float, default=list(DEFAULT_LAMBDAS))
-    p.add_argument("--prolip-lrs", nargs="+", type=float, default=[1e-4], help="lr picked per lam on val")
+    p.add_argument("--prolip-lrs", nargs="+", type=float, default=[1e-4],
+                   help="protocol: fixed 1e-4; with several values lr is picked per lam on val")
     p.add_argument("--prolip-epochs", type=int, default=300)
     p.add_argument("--prolip-loss", default="ce", choices=("ce", "sigmoid"))
     # CLIP-Adapter (analysis 2)
@@ -499,11 +526,15 @@ def resolve_device(device: str) -> str:
 def main(argv=None) -> Dict[str, Path]:
     args = parse_args(argv)
     only = set(ANALYSES) if "all" in args.only else set(args.only)
-    ctx = RunContext(args=args, device=resolve_device(args.device))
+    ctx = RunContext(args=args, device=resolve_device(args.device), git_commit=get_git_commit())
     out_dir = ensure_dir(args.output_dir)
-    print(f"[ablations] analyses={sorted(only)} device={ctx.device} models={args.models} "
-          f"datasets={args.datasets} shots={args.shots} seeds={args.seeds}")
-    save_json(vars(args), out_dir / "ablation_config.json")
+    print(f"[ablations] git_commit={ctx.git_commit} analyses={sorted(only)} device={ctx.device} "
+          f"models={args.models} datasets={args.datasets} shots={args.shots} seeds={args.seeds}")
+    config = {**vars(args), "git_commit": ctx.git_commit, "device_resolved": ctx.device,
+              "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
+    save_json(config, out_dir / "ablation_config.json")
+    for name in sorted(only):
+        save_json(config, out_dir / f"ablation_config_{name}.json")
 
     written: Dict[str, Path] = {}
     if "prolip_lambda" in only:
