@@ -232,3 +232,102 @@ def test_extract_pool_cache_feeds_runner(tmp_path):
     df = pd.read_csv(paths["main_results"])
     assert len(df) == 3 and not df.isna().any().any()
     assert len(pd.read_csv(paths["significance"])) == 2
+
+
+# ---------------------------------------------------------------- G08: Holm, summaries, provenance
+def test_default_protocol_uses_five_seeds():
+    import inspect
+
+    import yaml
+
+    assert tuple(runner.DEFAULT_SEEDS) == (42, 123, 456, 789, 1024)
+    assert inspect.signature(runner.run_experiments).parameters["seeds"].default == runner.DEFAULT_SEEDS
+    cfg = yaml.safe_load((ROOT / "configs" / "default.yaml").read_text(encoding="utf-8"))
+    assert cfg["seeds"] == [42, 123, 456, 789, 1024]
+
+
+def test_git_commit_provenance(run_dir):
+    commit = runner.get_git_commit()
+    assert isinstance(commit, str) and commit
+    out = run_dir["out"]
+    for name in ("main_results.csv", "main_summary.csv", "significance.csv",
+                 "significance_summary.csv", "global_wilcoxon.csv"):
+        df = pd.read_csv(out / name, dtype={"git_commit": str})
+        assert "git_commit" in df.columns, name
+        assert (df["git_commit"] == commit).all(), name
+    meta = json.loads((out / "run_metadata.json").read_text(encoding="utf-8"))
+    assert meta["git_commit"] == commit
+    assert meta["invocations"] and meta["invocations"][0]["seeds"] == SEEDS
+
+
+def test_git_commit_unknown_without_repo(tmp_path):
+    assert runner.get_git_commit(tmp_path) == "unknown"
+
+
+def test_p_holm_per_family(run_dir):
+    sig = pd.read_csv(run_dir["out"] / "significance.csv")
+    assert sig["p_holm"].between(0, 1).all()
+    assert (sig["p_holm"] >= sig["p_value"] - 1e-12).all()
+    for _, g in sig.groupby(runner.RUN_KEY):
+        assert len(g) == len(runner.METHODS) - 1  # family = ProLIP vs all 5 baselines
+        expected = runner.holm_bonferroni(g["p_value"].to_numpy())
+        np.testing.assert_allclose(g["p_holm"].to_numpy(), expected)
+
+
+def test_significance_summary(run_dir):
+    summ = pd.read_csv(run_dir["out"] / "significance_summary.csv")
+    assert list(summ.columns) == runner.SIG_SUMMARY_COLUMNS
+    assert len(summ) == 2 * len(SHOTS) * (len(runner.METHODS) - 1)
+    assert (summ["n_seeds"] == len(SEEDS)).all()
+    assert (summ["n_seeds_sig"] <= summ["n_seeds"]).all()
+    assert (summ["all_seeds_sig"] == (summ["n_seeds_sig"] == summ["n_seeds"])).all()
+    assert (summ["n_seeds_sig_prolip_better"] <= summ["n_seeds_sig"]).all()
+    sig = pd.read_csv(run_dir["out"] / "significance.csv")
+    row = summ.iloc[0]
+    g = sig[(sig["model"] == row["model"]) & (sig["shot"] == row["shot"]) & (sig["method_b"] == row["method_b"])]
+    assert row["n_seeds_sig"] == int((g["p_holm"] < 0.05).sum())
+
+
+def test_significance_summary_all_seeds_rule():
+    rows = []
+    for seed, p in zip([42, 123, 456, 789, 1024], [0.001, 0.002, 0.003, 0.004, 0.2]):
+        for other, acc in (("zero_shot", 0.5), ("linear_probe", 0.6)):
+            rows.append({"model": "m", "dataset": "d", "shot": 4, "seed": seed, "method_a": "prolip",
+                         "method_b": other, "p_value": p if other == "zero_shot" else 1e-6,
+                         "acc_prolip": 0.7, "acc_other": acc})
+    sig = runner.add_holm_column(pd.DataFrame(rows))
+    summ = runner.significance_summary(sig).set_index("method_b")
+    assert summ.loc["zero_shot", "n_seeds_sig"] == 4 and not summ.loc["zero_shot", "all_seeds_sig"]
+    assert summ.loc["linear_probe", "n_seeds_sig"] == 5 and summ.loc["linear_probe", "all_seeds_sig"]
+    assert summ.loc["linear_probe", "all_seeds_sig_prolip_better"]
+
+
+def test_global_wilcoxon_csv(run_dir):
+    gw = pd.read_csv(run_dir["out"] / "global_wilcoxon.csv")
+    assert set(gw["method_b"]) == set(runner.METHODS) - {"prolip"}
+    assert (gw["method_a"] == "prolip").all()
+    # 2 models x 1 dataset x 2 shots = 4 configurations (18 on the real grid).
+    assert (gw["n_configs"] == 2 * len(SHOTS)).all()
+    for col in ("mean_diff", "wilcoxon_pvalue", "t_pvalue"):
+        assert col in gw.columns
+    res = pd.read_csv(run_dir["out"] / "main_results.csv")
+    means = res.groupby(["model", "dataset", "shot", "method"])["top1_acc"].mean().unstack("method")
+    row = gw.set_index("method_b").loc["zero_shot"]
+    assert row["mean_diff"] == pytest.approx((means["prolip"] - means["zero_shot"]).mean())
+
+
+def test_old_csv_without_new_columns_is_kept(run_dir, tmp_path):
+    """Pre-G08 CSVs (no git_commit / p_holm) must be upgraded, not silently discarded."""
+    out = tmp_path / "old"
+    out.mkdir()
+    res = pd.read_csv(run_dir["out"] / "main_results.csv").drop(columns=["git_commit"])
+    sig = pd.read_csv(run_dir["out"] / "significance.csv").drop(columns=["git_commit", "p_holm"])
+    res.to_csv(out / "main_results.csv", index=False)
+    sig.to_csv(out / "significance.csv", index=False)
+    upgraded = runner._read_csv(out / "main_results.csv", runner.RESULT_COLUMNS)
+    assert len(upgraded) == len(res) and (upgraded["git_commit"] == "unknown").all()
+    up_sig = runner._read_csv(out / "significance.csv", runner.SIGNIFICANCE_COLUMNS)
+    assert len(up_sig) == len(sig)
+    paths = runner.write_outputs(upgraded, up_sig, out, "abc1234")
+    sig2 = pd.read_csv(paths["significance"])
+    assert not sig2["p_holm"].isna().any()

@@ -49,7 +49,7 @@ def test_default_config_loads():
     cfg = load_yaml(ROOT / "configs" / "default.yaml")
     assert cfg["datasets"] == ["eurosat", "dtd", "flowers102"]
     assert cfg["shots"] == [1, 4, 16]
-    assert cfg["seeds"] == [42, 123, 456]
+    assert cfg["seeds"] == [42, 123, 456, 789, 1024]  # frozen 5-seed protocol (PROTOCOL.md)
     archs = {m["arch"] for m in cfg["models"].values()}
     assert archs == {"ViT-B-16", "ViT-B-16-SigLIP"}
 

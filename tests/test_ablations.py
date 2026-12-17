@@ -25,9 +25,10 @@ ALPHAS = (0.1, 1.0, 10.0)
 BETAS = (1.0, 5.5)
 
 PROLIP_COLS = ["model", "dataset", "shot", "seed", "lam", "train_acc", "val_acc", "test_acc",
-               "test_macro_f1", "weight_shift_fro", "train_time_sec"]
-CLIP_ADAPTER_COLS = ["model", "dataset", "shot", "seed", "residual_ratio", "val_acc", "test_acc", "test_macro_f1"]
-TIP_COLS = ["model", "dataset", "shot", "seed", "alpha", "beta", "val_acc", "test_acc"]
+               "test_macro_f1", "weight_shift_fro", "train_time_sec", "final_train_loss", "git_commit"]
+CLIP_ADAPTER_COLS = ["model", "dataset", "shot", "seed", "residual_ratio", "val_acc", "test_acc", "test_macro_f1",
+                     "git_commit"]
+TIP_COLS = ["model", "dataset", "shot", "seed", "alpha", "beta", "val_acc", "test_acc", "git_commit"]
 
 
 def _load_module():
@@ -214,3 +215,41 @@ def test_few_shot_split_is_leakage_free(tmp_path):
     tr = {tuple(r.tolist()) for r in fs.train.pre}
     assert not tr & {tuple(r.tolist()) for r in fs.val.pre}
     assert fs.train.residual is not None and data.b0 is not None
+
+
+# ---------------------------------------------------------------- G08: convergence + provenance
+def test_final_train_loss_recorded(outputs):
+    out_dir, _ = outputs
+    df = pd.read_csv(out_dir / "prolip_lambda_ablation.csv")
+    assert np.isfinite(df["final_train_loss"]).all() and (df["final_train_loss"] >= 0).all()
+    # final_train_loss is the last entry of the adapter's loss history.
+    data = ablations.load_cache(Path(json.loads((out_dir / "ablation_config.json").read_text())["cache_dir"]),
+                                "clip_vit_b16", DATASET)
+    fs = ablations.few_shot_data(data, shots=SHOTS[0], seed=SEEDS[0], val_per_class=None)
+    args = ablations.parse_args(["--prolip-epochs", "30"])
+    ad = ablations._fit_prolip(data, fs, LAMBDAS[2], 1e-2, SEEDS[0], ablations.RunContext(args=args, device="cpu"))
+    row = df[(df["model"] == "clip_vit_b16") & (df["shot"] == SHOTS[0]) & (df["seed"] == SEEDS[0])
+             & (df["lam"] == LAMBDAS[2])]
+    assert row["final_train_loss"].item() == pytest.approx(ad.history["loss"][-1], rel=1e-5)
+
+
+def test_git_commit_in_all_outputs(outputs):
+    out_dir, _ = outputs
+    commit = ablations.get_git_commit()
+    assert isinstance(commit, str) and commit
+    for name in ["prolip_lambda_ablation.csv", "clip_adapter_sensitivity.csv", "tip_adapter_sensitivity.csv"]:
+        df = pd.read_csv(out_dir / name, dtype={"git_commit": str})
+        assert (df["git_commit"] == commit).all(), name
+    assert json.loads((out_dir / "error_analysis.json").read_text(encoding="utf-8"))["git_commit"] == commit
+    for name in ["ablation_config.json"] + [f"ablation_config_{a}.json" for a in ablations.ANALYSES]:
+        assert json.loads((out_dir / name).read_text(encoding="utf-8"))["git_commit"] == commit, name
+
+
+def test_git_commit_unknown_without_repo(tmp_path):
+    assert ablations.get_git_commit(tmp_path) == "unknown"
+
+
+def test_protocol_defaults():
+    args = ablations.parse_args([])
+    assert args.seeds == [42, 123, 456, 789, 1024]
+    assert args.prolip_lrs == [1e-4]  # lambda ablation: fixed lr (PROTOCOL.md)
