@@ -290,16 +290,15 @@ differences are statistically reliable, and at what cost?
 Class names and prompt templates follow CLIP\_benchmark; since its CLI does
 not expose the pre-projection features $h$ required by ProLIP, images are
 loaded with torchvision and encoded with OpenCLIP directly.
-EuroSAT~\cite{helber2019eurosat} (Sentinel-2 satellite land use, strong
-shift; 10 classes, 27,000 images) has no official split, so we draw one
-stratified 30\% hold-out test set (8,100 images) with seed~0 for all
-experiments. DTD~\cite{cimpoi2014dtd} (textures, moderate shift; 47 balanced
-classes, 5,640 images) uses official partition~1 (1,880 test images), and
-Flowers102~\cite{nilsback2008flowers} (web-like flower species, low shift;
-102 imbalanced classes, 8,189 images) its official split (6,149 test
-images). Per seed, the $K\cdot C$ training and $\min(K,4)\cdot C$ validation
-images are drawn from the non-test pool; preprocessing is each backbone's
-OpenCLIP evaluation transform without augmentation.
+EuroSAT~\cite{helber2019eurosat} (Sentinel-2 satellite, strong shift; 10
+classes, 27,000 images) uses a fixed stratified 30\% hold-out test set (8,100
+images, seed~0); DTD~\cite{cimpoi2014dtd} (textures, moderate shift; 47
+classes, 5,640 images) uses official partition~1 (1,880 test);
+Flowers102~\cite{nilsback2008flowers} (flowers, low shift; 102 imbalanced
+classes, 8,189 images) uses its official split (6,149 test). Per seed,
+$K\cdot C$ train and $\min(K,4)\cdot C$ validation images are drawn from the
+non-test pool using each backbone's OpenCLIP evaluation transform (no
+augmentation).
 
 \subsubsection{Grids, metrics and implementation.}
 All methods are tuned on $\mathcal{S}_{\mathrm{val}}$ with grids of
@@ -319,9 +318,7 @@ and scikit-learn~1.10.0. The backbones are the OpenCLIP models
 \texttt{ViT-B-16} with \texttt{openai} weights and QuickGELU, and
 \texttt{ViT-B-16-SigLIP} with \texttt{webli} weights.
 With seeds 42, 123, 456, 789 and 1024, each method is run
-$2\times3\times3\times5=90$ times. Every output row stores the git commit of
-the producing code (93a9534); code, configurations, predictions and results
-are released in the project repository.
+$2\times3\times3\times5=90$ times (git commit \texttt{93a9534}).
 
 \input{tables/tab_main_compact}
 
