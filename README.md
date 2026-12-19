@@ -7,12 +7,13 @@ Starting paper: **CLIP's Visual Embedding Projector is a Few-shot Cornucopia (Pr
 ## Overview
 This repository contains the reproducible codebase, experiment logs, figures, and Springer LNCS LaTeX manuscript for our CENG 463 Machine Learning term project.
 
-We systematically evaluate five adaptation paradigms across two vision-language backbones (**CLIP ViT-B/16** and **SigLIP ViT-B/16**) on three domain-shifted benchmarks (**EuroSAT**, **DTD**, **Flowers102**) in the $K \in \{1, 4, 16\}$-shot regimes over 3 random seeds:
+We systematically evaluate six methods across two vision-language backbones (**CLIP ViT-B/16** and **SigLIP ViT-B/16**) on three domain-shifted benchmarks (**EuroSAT**, **DTD**, **Flowers102**) in the $K \in \{1, 4, 16\}$-shot regimes over **5 random seeds** (`42, 123, 456, 789, 1024`):
 1. **Zero-Shot** (prompt-ensemble text prototypes)
 2. **Linear Probe** (L2-regularized linear classifier tuned on validation split)
-3. **Tip-Adapter & Tip-Adapter-F** (training-free and fine-tuned key-value cache adapters)
-4. **CLIP-Adapter** (residual bottleneck feature adapter)
-5. **ProLIP** (fine-tuning only the visual embedding projector $W$ with proximity regularization $\lambda \lVert W - W_0 \rVert_F^2$)
+3. **Tip-Adapter** (training-free key-value cache adapter)
+4. **Tip-Adapter-F** (fine-tuned key-value cache adapter)
+5. **CLIP-Adapter** (residual bottleneck feature adapter)
+6. **ProLIP** (fine-tuning only the visual embedding projector $W$ with proximity regularization $\lambda \lVert W - W_0 \rVert_F^2$)
 
 ## Repository Structure
 ```text

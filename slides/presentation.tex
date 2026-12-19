@@ -64,7 +64,7 @@
     {\scriptsize\textcolor{softgray}{Code \& Results: \texttt{https://github.com/ihsanyagiz/term-project-ceng463-mL}}}\\[0.2em]
     {\scriptsize\textcolor{softgray}{[Speaker: \.{I}. Y. Sak{\i}zl{\i}o\u{g}lu]}}
   \end{center}
-  \note{Speaker: ihsanyagiz (~40 s). Introduce team and topic (1, 4 or 16 labelled images per class);
+  \note{Speaker: I. Y. Sakizlioglu (~40 s). Introduce team and topic (1, 4 or 16 labelled images per class);
   reference paper ProLIP fine-tunes only the visual embedding projector. Spoiler: ProLIP is best or
   tied-best on CLIP, but the advantage does NOT carry over to SigLIP, and its regulariser explains only part of that.}
 \end{frame}
@@ -83,7 +83,7 @@
     on EuroSAT, DTD and Flowers102 -- and does the ranking hold across \textbf{two backbones}
     (CLIP ViT-B/16, SigLIP ViT-B/16)?
   \end{block}
-  \note{Speaker: ihsanyagiz (~50 s). Zero-shot is weaker on remote sensing / textures. The practical question
+  \note{Speaker: I. Y. Sakizlioglu (~50 s). Zero-shot is weaker on remote sensing / textures. The practical question
   is which method ranks first reliably, with variance and significance. The second backbone tests generality.}
 \end{frame}
 
@@ -110,7 +110,7 @@
     \item SigLIP ``projector'': the \textbf{MAP-head MLP \texttt{fc2}} with a residual, $z = r + hW + b$ \;($3072\times768$ + bias).
   \end{itemize}
   \src{results/main\_summary.csv (ranges depend on \#classes and K)}
-  \note{Speaker: ihsanyagiz (~60 s). All methods use cached frozen features, seconds on a T4. On CLIP the
+  \note{Speaker: I. Y. Sakizlioglu (~60 s). All methods use cached frozen features, seconds on a T4. On CLIP the
   projector is a clean linear map; SigLIP has none, the closest analogue is fc2 inside a residual block
   (2.36M params, six times CLIP's 393K).}
 \end{frame}
@@ -131,7 +131,7 @@
       \end{itemize}
   \end{itemize}
   \src{results/run\_metadata.json, results/significance\_summary.csv, results/global\_wilcoxon.csv}
-  \note{Speaker: ihsanyagiz (~60 s). Few-shot results are noisy, hence 5 seeds and paired tests. A ``win''
+  \note{Speaker: I. Y. Sakizlioglu (~60 s). Few-shot results are noisy, hence 5 seeds and paired tests. A ``win''
   means significant on all 5 seeds after Holm. Hand-over to Arda Beri.}
 \end{frame}
 
@@ -341,7 +341,7 @@
     \small\texttt{python demo/app.py} $\rightarrow$ results explorer, $\lambda$ ablation, live zero-shot.
   \end{block}
   \src{train\_time\_sec / trainable\_params columns of results/main\_summary.csv}
-  \note{Speaker: Efran Efe Akbuga (~40 s) + ihsanyagiz runs the demo (~2 min). Tab 1: switch CLIP to SigLIP on EuroSAT
+  \note{Speaker: Efran Efe Akbuga (~40 s) + I. Y. Sakizlioglu runs the demo (~2 min). Tab 1: switch CLIP to SigLIP on EuroSAT
   K=16, badges turn red for Linear Probe. Tab 2: SigLIP lambda curve peaks at 0. Tab 3: upload an image (CLIP;
   offline only with cached weights).}
 \end{frame}

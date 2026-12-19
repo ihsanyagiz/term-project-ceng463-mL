@@ -287,7 +287,9 @@ sensitive are the methods to $\lambda$, $\rho$, $(\alpha,\beta)$? (RQ5) Which
 differences are statistically reliable, and at what cost?
 
 \subsubsection{Datasets.}
-All three public datasets are loaded with torchvision.
+Class names and prompt templates follow CLIP\_benchmark; since its CLI does
+not expose the pre-projection features $h$ required by ProLIP, images are
+loaded with torchvision and encoded with OpenCLIP directly.
 EuroSAT~\cite{helber2019eurosat} (Sentinel-2 satellite land use, strong
 shift; 10 classes, 27,000 images) has no official split, so we draw one
 stratified 30\% hold-out test set (8,100 images) with seed~0 for all
@@ -448,12 +450,10 @@ the balance between data-loss gradient and proximity term under AdamW may
 still differ across backbones.
 
 \subsubsection{Hyperparameter sensitivity (RQ4).}
-In separate sweeps at $K\in\{4,16\}$, CLIP-Adapter is robust (for
-$\rho\in[0.2,0.8]$ accuracy varies by at most 0.9\pp{} on CLIP and 2.3\pp{}
-on SigLIP; $\rho=1$ is always below the best $\rho$), whereas Tip-Adapter's
-$\alpha\times\beta$ grid spans 57.9--78.6\% on CLIP and 45.2--75.1\% on
-SigLIP EuroSAT 16-shot. ProLIP's useful $\lambda$ range is backbone-dependent
-(Fig.~\ref{fig:prolip_lambda}).
+At $K\in\{4,16\}$, CLIP-Adapter is stable across $\rho\in[0.2,0.8]$ ($\le0.9$\pp{}
+spread on CLIP, $\le2.3$\pp{} on SigLIP), whereas Tip-Adapter spans
+57.9--78.6\% (CLIP) and 45.2--75.1\% (SigLIP) on EuroSAT 16-shot; ProLIP's
+useful $\lambda$ range is backbone-dependent (Fig.~\ref{fig:prolip_lambda}).
 
 \subsection{Statistical Analysis and Efficiency (RQ5)}
 \label{sec:efficiency}
