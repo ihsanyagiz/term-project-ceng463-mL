@@ -1,0 +1,372 @@
+% CENG 463 Term Project (C1) -- 16:9 Beamer version of slides/presentation.md
+% Numbers come from results/ (git commit 93a9534, 5 seeds: 42/123/456/789/1024, Colab T4).
+% Speaker split: ihsanyagiz = slides 1-4 + live demo, kisi1 = slides 5-8, kisi2 = slides 9-12.
+% Compiles with Tectonic (XeTeX) and with pdfLaTeX on Overleaf; no extra fonts needed.
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tabularx}
+
+% --- Clean navy palette with Okabe-Ito accents -------------------------------
+\definecolor{navy}{RGB}{20,42,82}
+\definecolor{navylight}{RGB}{58,90,140}
+\definecolor{okorange}{RGB}{213,94,0}
+\definecolor{okblue}{RGB}{0,114,178}
+\definecolor{okgreen}{RGB}{0,158,115}
+\definecolor{softgray}{RGB}{110,110,110}
+
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=navy,fg=white}
+\setbeamercolor{palette secondary}{bg=navylight,fg=white}
+\setbeamercolor{palette tertiary}{bg=navy,fg=white}
+\setbeamercolor{palette quaternary}{bg=navy,fg=white}
+\setbeamercolor{frametitle}{bg=navy,fg=white}
+\setbeamercolor{title}{bg=navy,fg=white}
+\setbeamercolor{block title}{bg=navylight,fg=white}
+\setbeamercolor{block body}{bg=navy!6,fg=black}
+\setbeamercolor{alerted text}{fg=okorange}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamerfont{frametitle}{size=\large}
+\setbeamerfont{block title}{size=\small}
+% Frame title bar: title on the left, speaker tag (frame subtitle) flush right.
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.8ex,dp=1.2ex,leftskip=0.3cm,rightskip=0.3cm]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle\hfill
+    {\scriptsize\textcolor{white!75!navy}{\insertframesubtitle}}%
+  \end{beamercolorbox}}
+
+\newcommand{\hl}[1]{\textcolor{okorange}{\textbf{#1}}}
+\newcommand{\src}[1]{\par\vfill{\scriptsize\textcolor{softgray}{Source: \texttt{#1}}}}
+\newcommand{\spk}[1]{\hfill{\scriptsize\textcolor{white!75!navy}{[#1]}}}
+\newcommand{\pp}{\,pp}
+
+\title[Few-shot CLIP/SigLIP adaptation]{Adapting CLIP / SigLIP to a New Domain with a Few Examples}
+\subtitle{An honest 5-seed benchmark of zero-shot, linear probing and lightweight adapters}
+\author[\texorpdfstring{ihsanyagiz \(\cdot\) kisi1 \(\cdot\) kisi2}{ihsanyagiz, kisi1, kisi2}]{\texorpdfstring{ihsanyagiz \(\cdot\) kisi1 \(\cdot\) kisi2}{ihsanyagiz, kisi1, kisi2}}
+\institute[CENG 463]{CENG 463 Machine Learning -- Term Project (C1)}
+\date{}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1
+\begin{frame}
+  \titlepage
+  \vspace{-1.2em}
+  \begin{center}
+    {\scriptsize\textcolor{softgray}{Reference: ProLIP -- ``CLIP's Visual Embedding Projector is a Few-shot Cornucopia'' (arXiv:2410.05270)}}\\[0.3em]
+    {\scriptsize\textcolor{softgray}{[Speaker: ihsanyagiz]}}
+  \end{center}
+  \note{Speaker: ihsanyagiz (~40 s). Introduce team and topic (1, 4 or 16 labelled images per class);
+  reference paper ProLIP fine-tunes only the visual embedding projector. Spoiler: ProLIP is best or
+  tied-best on CLIP, but the advantage does NOT carry over to SigLIP, and its regulariser explains only part of that.}
+\end{frame}
+
+% ---------------------------------------------------------------- 2
+\begin{frame}{Motivation and research question}{[ihsanyagiz]}
+  \begin{itemize}
+    \item Foundation VLMs (CLIP, SigLIP) classify \textbf{zero-shot} from text prompts, but accuracy drops on
+          \textbf{out-of-domain} data (satellite images, textures, fine-grained flowers).
+    \item Labelling is expensive: we often have only \textbf{$K = 1, 4, 16$ images per class}.
+    \item Many cheap adaptation methods exist -- which one should a practitioner use?
+  \end{itemize}
+  \vspace{1em}
+  \begin{block}{Research question}
+    With $K\in\{1,4,16\}$, how do zero-shot, linear probing and lightweight adaptation methods \textbf{rank}
+    on EuroSAT, DTD and Flowers102 -- and does the ranking hold across \textbf{two backbones}
+    (CLIP ViT-B/16, SigLIP ViT-B/16)?
+  \end{block}
+  \note{Speaker: ihsanyagiz (~50 s). Zero-shot is weaker on remote sensing / textures. The practical question
+  is which method ranks first reliably, with variance and significance. The second backbone tests generality.}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+\begin{frame}{Methods compared (backbone always frozen)}{[ihsanyagiz]}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Method & What is trained & Trainable params (CLIP / SigLIP) \\
+    \midrule
+    Zero-Shot     & nothing (prompt-ensembled text prototypes) & 0 / 0 \\
+    Linear Probe  & logistic regression on image features      & 5.1K--52K / 7.7K--78K \\
+    Tip-Adapter   & nothing (cache of few-shot features)       & 0 / 0 \\
+    Tip-Adapter-F & cache keys fine-tuned                      & 5K--835K / 7.7K--1.25M \\
+    CLIP-Adapter  & residual bottleneck MLP                    & 131K / 295K \\
+    \textbf{ProLIP} & \textbf{visual projector $W$} + penalty $\lambda\lVert W-W_0\rVert_F^2$ & \textbf{393K / 2.36M} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}
+    \item CLIP projector: linear, $z = hW$ \;($768\times512$).
+    \item SigLIP ``projector'': the \textbf{MAP-head MLP \texttt{fc2}} with a residual, $z = r + hW + b$ \;($3072\times768$ + bias).
+  \end{itemize}
+  \src{results/main\_summary.csv (ranges depend on \#classes and K)}
+  \note{Speaker: ihsanyagiz (~60 s). All methods use cached frozen features, seconds on a T4. On CLIP the
+  projector is a clean linear map; SigLIP has none, the closest analogue is fc2 inside a residual block
+  (2.36M params, six times CLIP's 393K).}
+\end{frame}
+
+% ---------------------------------------------------------------- 4
+\begin{frame}{Protocol: designed to avoid optimistic numbers}{[ihsanyagiz]}
+  \begin{itemize}
+    \item \textbf{Datasets:} EuroSAT (10 cls, fixed 30\% hold-out test), DTD (47 cls), Flowers102 (102 cls, official test).
+    \item \textbf{18 configurations} = 2 backbones $\times$ 3 datasets $\times$ $K\in\{1,4,16\}$;
+          \textbf{5 seeds} each $\rightarrow$ 540 runs.
+    \item \textbf{All hyper-parameters} ($C$, $\alpha/\beta$, residual ratio, lr, $\lambda$) selected on a
+          \textbf{validation split only} -- the test set is never used for selection.
+    \item \textbf{Statistics:}
+      \begin{itemize}
+        \item per seed: \textbf{McNemar} test ProLIP vs each baseline, \textbf{Holm}-corrected;
+        \item across configs: \textbf{Wilcoxon signed-rank} on the 18 paired means (Holm);
+        \item reported: mean $\pm$ std and 95\% t-CI over seeds.
+      \end{itemize}
+  \end{itemize}
+  \src{results/run\_metadata.json, results/significance\_summary.csv, results/global\_wilcoxon.csv}
+  \note{Speaker: ihsanyagiz (~60 s). Few-shot results are noisy, hence 5 seeds and paired tests. A ``win''
+  means significant on all 5 seeds after Holm. Hand-over to kisi1.}
+\end{frame}
+
+% ---------------------------------------------------------------- 5
+\begin{frame}{Headline: every method beats zero-shot -- but the winner depends on the backbone}{[kisi1]}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Mean top-1 over 9 configs (\%) & CLIP ViT-B/16 & SigLIP ViT-B/16 \\
+        \midrule
+        Zero-Shot     & 57.06 & 64.89 \\
+        Linear Probe  & 70.64 & 76.83 \\
+        Tip-Adapter   & 71.27 & 78.01 \\
+        Tip-Adapter-F & 74.02 & 79.23 \\
+        CLIP-Adapter  & 75.59 & \hl{82.09} \\
+        \textbf{ProLIP} & \hl{76.99} & 80.46 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.6em}
+      \small
+      \begin{itemize}
+        \item ProLIP beats zero-shot in \textbf{18/18} configurations (Wilcoxon, Holm $p = 3.8\times10^{-5}$).
+        \item Caveat: at \textbf{$K = 1$, Linear Probe is below zero-shot on DTD} for both backbones
+              (34.85 vs 44.73 CLIP; 43.63 vs 64.79 SigLIP).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{../paper/figures/fig_shot_scaling.pdf}
+    \end{column}
+  \end{columns}
+  \src{results/main\_summary.csv; results/global\_wilcoxon.csv}
+  \note{Speaker: kisi1 (~70 s). On CLIP ProLIP has the best average, on SigLIP CLIP-Adapter. +17.7 pp mean
+  over zero-shot for ProLIP. One-shot linear probing is a trap on DTD.}
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+\begin{frame}{CLIP: ProLIP 1st in 7/9; never significantly worse under the all-seeds rule}{[kisi1]}
+  \small
+  \begin{itemize}
+    \item ProLIP is \textbf{ranked 1st in 7/9} CLIP configurations.
+    \item The 2 exceptions are \textbf{not significant} losses:
+      \begin{itemize}
+        \item EuroSAT $K=1$: 66.20 vs CLIP-Adapter 66.61 (seed-level outcomes split 3 vs 2).
+        \item Flowers102 $K=16$: 95.79 vs Linear Probe 96.45 (Holm max $p = 1.0$).
+      \end{itemize}
+    \item On CLIP, ProLIP is \textbf{never} significantly worse (5/5 seeds) than any baseline.
+    \item 5/5-seed significant ProLIP wins on CLIP: vs Tip-Adapter 7/9, vs Tip-F 6/9, vs Linear Probe 4/9, vs CLIP-Adapter 2/9.
+  \end{itemize}
+  \begin{center}
+    \includegraphics[width=0.66\textwidth,height=0.36\textheight,keepaspectratio]{../paper/figures/fig_shot_scaling_clip.pdf}
+  \end{center}
+  \src{results/main\_summary.csv; results/significance\_summary.csv}
+  \note{Speaker: kisi1 (~60 s). Reproduces ProLIP's qualitative claim on CLIP. Against CLIP-Adapter the
+  advantage is small (e.g. +0.99 pp at EuroSAT K=16) and all-seeds significant in only 2 of 9 configs.}
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+\begin{frame}{SigLIP: the advantage does not transfer}{[kisi1]}
+  \small
+  \begin{itemize}
+    \item ProLIP is \textbf{1st in only 1/9} SigLIP configurations (DTD $K=1$: 69.45\%).
+    \item Baselines are \textbf{significantly better on all 5 seeds} in \hl{6 cases}:
+      \begin{itemize}
+        \item Linear Probe at EuroSAT $K=4$ ($-5.34$\pp) and $K=16$ ($-3.81$\pp);
+        \item CLIP-Adapter at Flowers102 $K=1/4/16$ ($-1.69$ / $-1.23$ / $-1.07$\pp);
+        \item Tip-Adapter-F at Flowers102 $K=16$ ($-1.14$\pp).
+      \end{itemize}
+    \item Pooled over both backbones ProLIP vs CLIP-Adapter is a \textbf{9 / 9 tie} (Wilcoxon $p = 0.83$):
+          the pooled view hides the backbone split.
+  \end{itemize}
+  \begin{center}
+    \includegraphics[width=0.66\textwidth,height=0.34\textheight,keepaspectratio]{../paper/figures/fig_backbone_comparison.pdf}
+  \end{center}
+  \src{results/significance\_summary.csv; results/global\_wilcoxon.csv}
+  \note{Speaker: kisi1 (~70 s). Central finding and the reason for the second backbone. These are
+  5-of-5-seed significant losses after Holm, not noise. Pooled numbers would say ``tie''.}
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+\begin{frame}{Global statistics over 18 configurations (ProLIP vs X)}{[kisi1]}
+  \begin{center}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    vs & Wins / Losses & Mean $\Delta$ (pp) & Wilcoxon $p$ (Holm) \\
+    \midrule
+    Zero-Shot     & 18 / 0 & $+17.74$ & $3.8\times10^{-5}$ \\
+    Tip-Adapter   & 16 / 2 & $+4.08$  & $3.1\times10^{-4}$ \\
+    Tip-Adapter-F & 13 / 5 & $+2.10$  & 0.012 \\
+    Linear Probe  & 13 / 5 & $+4.99$  & 0.042 \\
+    CLIP-Adapter  & 9 / 9  & $-0.12$  & 0.83 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.6em}
+  \begin{block}{Answer to the RQ (ranking by mean over all 18 configs)}
+    \small
+    CLIP-Adapter 78.84 $\approx$ ProLIP 78.72 $>$ Tip-Adapter-F 76.62 $>$ Tip-Adapter 74.64 $\approx$
+    Linear Probe 73.73 (weak at $K=1$, strong at $K=16$) $\gg$ Zero-Shot 60.98 -- with
+    \hl{ProLIP on top for CLIP} and \hl{CLIP-Adapter on top for SigLIP}.
+  \end{block}
+  \src{results/global\_wilcoxon.csv}
+  \note{Speaker: kisi1 (~50 s). Every comparison except CLIP-Adapter survives Holm at 5\%. Only ProLIP-vs-X
+  pairs were tested; the order among baselines is by mean only. Hand-over to kisi2.}
+\end{frame}
+
+% ---------------------------------------------------------------- 9
+\begin{frame}{Why? The $\lambda$ penalty explains only part of the SigLIP gap}{[kisi2]}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.63\textwidth}
+      \footnotesize
+      ProLIP re-run at $K=16$ with $\lambda=0$ added to the grid (still selected on validation).
+      SigLIP picks \textbf{$\lambda=0$ on all 5 seeds} of every dataset.\par\smallskip
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        SigLIP, $K=16$ & Main ($\lambda\ge0.01$) & Val-sel.\ ($\lambda=0$) & Best baseline & Gap closed \\
+        \midrule
+        EuroSAT    & 82.95 & 84.41 & 86.76 (LP)       & 38\% \\
+        DTD        & 78.89 & 80.37 & 80.57 (CLIP-Ad.) & 88\% \\
+        Flowers102 & 97.70 & 98.27 & 98.94 (LP)       & 46\% \\
+        \bottomrule
+      \end{tabular}
+      \par\smallskip\footnotesize
+      \begin{itemize}
+        \item Unpenalised, SigLIP's \texttt{fc2} moves far: $\lVert\Delta W\rVert_F = 5.6$--$7.8$ vs $1.2$--$2.2$ for CLIP ($\lambda=0$, $K=16$).
+        \item Yet per-element \textbf{RMS shift} at $\lambda=0.01$ (DTD 16-shot) is \emph{smaller} for SigLIP
+              ($\approx0.0025$) than for CLIP ($\approx0.0031$) $\rightarrow$ size alone does not explain the gap.
+        \item Even with $\lambda=0$, ProLIP \textbf{stays below} the best baseline on all three.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{../paper/figures/fig_prolip_lambda.pdf}\par\smallskip
+      \scriptsize
+      \begin{block}{Hypotheses for the remainder}
+        (i) \texttt{fc2} sits inside the MAP residual block (different activation scale);
+        (ii) sigmoid pre-training vs cross-entropy adaptation;
+        (iii) data-loss vs proximity balance under AdamW.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \src{results/ablations/prolip\_lambda\_ablation.csv; results/ablations/error\_analysis.json}
+  \note{Speaker: kisi2 (~80 s). H: the penalty towards W0 is too strong for SigLIP. Validation picks
+  lambda = 0 everywhere and accuracy rises, but only 38/88/46\% of the gap closes. The RMS shift per element is
+  not larger for SigLIP, so parameter count alone is not the cause. Remaining hypotheses (i)-(iii); the
+  ablation is descriptive and we did not try other SigLIP layers.}
+\end{frame}
+
+% ---------------------------------------------------------------- 10
+\begin{frame}{Error analysis: what does adaptation fix?}{[kisi2]}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \small
+      Top-10 zero-shot confusions ($K=16$, rates over 5 seeds):
+      \textbf{10/10 improved in all 6 backbone $\times$ dataset settings}.\par\smallskip
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \begin{tabular}{@{}llrr@{}}
+        \toprule
+        Setting & Confusion (true $\rightarrow$ predicted) & ZS & ProLIP \\
+        \midrule
+        CLIP EuroSAT   & lake or sea $\rightarrow$ highway or road     & 66.8\% & 0.13\% \\
+        CLIP DTD       & banded $\rightarrow$ striped                  & 90.0\% & 5.5\% \\
+        CLIP Flowers   & hard-leaved pocket orch.\ $\rightarrow$ moon orch. & 100\% & 0.5\% \\
+        SigLIP EuroSAT & annual crop land $\rightarrow$ highway or road & 57.2\% & 2.9\% \\
+        \bottomrule
+      \end{tabular}
+      \par\medskip\small
+      New, smaller confusions appear between \textbf{visually close} classes, e.g.\
+      brushland $\rightarrow$ permanent crop land (7.4\%, CLIP EuroSAT),
+      banded $\rightarrow$ lined (36.0\%, SigLIP DTD).
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{../paper/figures/fig_confusion_eurosat_clip.pdf}
+    \end{column}
+  \end{columns}
+  \src{results/ablations/error\_analysis.json}
+  \note{Speaker: kisi2 (~60 s). Zero-shot errors are mostly prompt/semantic failures; a handful of labelled
+  images removes them. What remains are genuinely ambiguous pairs -- label-granularity problems.}
+\end{frame}
+
+% ---------------------------------------------------------------- 11
+\begin{frame}{Cost: accuracy vs trainable parameters and time}{[kisi2 + demo: ihsanyagiz]}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{itemize}
+        \item Tip-Adapter: \textbf{0 trainable params}, $\sim$0.02\,s on average -- the cheapest real improvement over zero-shot.
+        \item ProLIP on CLIP: 393K params, \textbf{$\sim$0.6\,s} training per run on cached features (T4), best CLIP accuracy.
+        \item ProLIP on SigLIP: 2.36M params (6$\times$ more), $\sim$0.9--1.9\,s, yet not the best $\rightarrow$ worse trade-off.
+        \item Linear Probe: few params but the slowest fit here ($\sim$3\,s mean, solver + $C$ search).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{../paper/figures/fig_efficiency_tradeoff.pdf}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \begin{block}{Live demo}
+    \small\texttt{python demo/app.py} $\rightarrow$ results explorer, $\lambda$ ablation, live zero-shot.
+  \end{block}
+  \src{train\_time\_sec / trainable\_params columns of results/main\_summary.csv}
+  \note{Speaker: kisi2 (~40 s) + ihsanyagiz runs the demo (~2 min). Tab 1: switch CLIP to SigLIP on EuroSAT
+  K=16, badges turn red for Linear Probe. Tab 2: SigLIP lambda curve peaks at 0. Tab 3: upload an image (CLIP;
+  offline only with cached weights).}
+\end{frame}
+
+% ---------------------------------------------------------------- 12
+\begin{frame}{Conclusions and limitations}{[kisi2]}
+  \small
+  \textbf{Findings}
+  \begin{enumerate}
+    \item Any few-shot adaptation beats zero-shot (ProLIP 18/18), except 1-shot linear probing on DTD.
+    \item \textbf{CLIP:} ProLIP is 1st in 7/9 configs and never significantly worse than any baseline under the all-seeds rule.
+    \item \textbf{SigLIP:} ProLIP does not transfer directly -- CLIP-Adapter / Linear Probe win; 6 baseline wins are 5/5-seed significant.
+    \item Removing the penalty ($\lambda=0$) closes only \textbf{38--88\%} of the SigLIP gap; the remainder points to the
+          \textbf{MAP-MLP \texttt{fc2}} not being a true projection head.
+  \end{enumerate}
+  \smallskip
+  \textbf{Limitations:} two ViT-B/16 backbones, three datasets, frozen features, one projector choice for SigLIP,
+  $\lambda$ ablation is descriptive (single lr).\par\smallskip
+  \textbf{Future work:} scale-normalised penalty $\lambda\lVert W-W_0\rVert_F^2/\lVert W_0\rVert_F^2$; $\lambda=0$ in the grid;
+  ProLIP on SigLIP with its native sigmoid loss; larger validation pools at $K=1$.
+  \begin{block}{Take-away}
+    Report per-backbone, per-seed significance -- a pooled average would have called this a tie.
+  \end{block}
+  \src{Code, results and demo: repository README; paper in Springer LNCS format}
+  \note{Speaker: kisi2 (~60 s), then all three take questions. Limitations: cannot claim the result holds for
+  larger backbones or other SigLIP layers. The method ranking is backbone-dependent.}
+\end{frame}
+
+\end{document}
