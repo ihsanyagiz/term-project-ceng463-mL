@@ -132,7 +132,7 @@
   \end{itemize}
   \src{results/run\_metadata.json, results/significance\_summary.csv, results/global\_wilcoxon.csv}
   \note{Speaker: ihsanyagiz (~60 s). Few-shot results are noisy, hence 5 seeds and paired tests. A ``win''
-  means significant on all 5 seeds after Holm. Hand-over to kisi1.}
+  means significant on all 5 seeds after Holm. Hand-over to Arda Beri.}
 \end{frame}
 
 % ---------------------------------------------------------------- 5
@@ -167,7 +167,7 @@
     \end{column}
   \end{columns}
   \src{results/main\_summary.csv; results/global\_wilcoxon.csv}
-  \note{Speaker: kisi1 (~70 s). On CLIP ProLIP has the best average, on SigLIP CLIP-Adapter. +17.7 pp mean
+  \note{Speaker: Arda Beri (~70 s). On CLIP ProLIP has the best average, on SigLIP CLIP-Adapter. +17.7 pp mean
   over zero-shot for ProLIP. One-shot linear probing is a trap on DTD.}
 \end{frame}
 
@@ -188,7 +188,7 @@
     \includegraphics[width=0.66\textwidth,height=0.36\textheight,keepaspectratio]{../paper/figures/fig_shot_scaling_clip.pdf}
   \end{center}
   \src{results/main\_summary.csv; results/significance\_summary.csv}
-  \note{Speaker: kisi1 (~60 s). Reproduces ProLIP's qualitative claim on CLIP. Against CLIP-Adapter the
+  \note{Speaker: Arda Beri (~60 s). Reproduces ProLIP's qualitative claim on CLIP. Against CLIP-Adapter the
   advantage is small (e.g. +0.99 pp at EuroSAT K=16) and all-seeds significant in only 2 of 9 configs.}
 \end{frame}
 
@@ -210,7 +210,7 @@
     \includegraphics[width=0.66\textwidth,height=0.34\textheight,keepaspectratio]{../paper/figures/fig_backbone_comparison.pdf}
   \end{center}
   \src{results/significance\_summary.csv; results/global\_wilcoxon.csv}
-  \note{Speaker: kisi1 (~70 s). Central finding and the reason for the second backbone. These are
+  \note{Speaker: Arda Beri (~70 s). Central finding and the reason for the second backbone. These are
   5-of-5-seed significant losses after Holm, not noise. Pooled numbers would say ``tie''.}
 \end{frame}
 
@@ -237,8 +237,8 @@
     \hl{ProLIP on top for CLIP} and \hl{CLIP-Adapter on top for SigLIP}.
   \end{block}
   \src{results/global\_wilcoxon.csv}
-  \note{Speaker: kisi1 (~50 s). Every comparison except CLIP-Adapter survives Holm at 5\%. Only ProLIP-vs-X
-  pairs were tested; the order among baselines is by mean only. Hand-over to kisi2.}
+  \note{Speaker: Arda Beri (~50 s). Every comparison except CLIP-Adapter survives Holm at 5\%. Only ProLIP-vs-X
+  pairs were tested; the order among baselines is by mean only. Hand-over to Efran Efe Akbuga.}
 \end{frame}
 
 % ---------------------------------------------------------------- 9
@@ -279,7 +279,7 @@
     \end{column}
   \end{columns}
   \src{results/ablations/prolip\_lambda\_ablation.csv; results/ablations/error\_analysis.json}
-  \note{Speaker: kisi2 (~80 s). H: the penalty towards W0 is too strong for SigLIP. Validation picks
+  \note{Speaker: Efran Efe Akbuga (~80 s). H: the penalty towards W0 is too strong for SigLIP. Validation picks
   lambda = 0 everywhere and accuracy rises, but only 38/88/46\% of the gap closes. The RMS shift per element is
   not larger for SigLIP, so parameter count alone is not the cause. Remaining hypotheses (i)-(iii); the
   ablation is descriptive and we did not try other SigLIP layers.}
@@ -315,12 +315,12 @@
     \end{column}
   \end{columns}
   \src{results/ablations/error\_analysis.json}
-  \note{Speaker: kisi2 (~60 s). Zero-shot errors are mostly prompt/semantic failures; a handful of labelled
+  \note{Speaker: Efran Efe Akbuga (~60 s). Zero-shot errors are mostly prompt/semantic failures; a handful of labelled
   images removes them. What remains are genuinely ambiguous pairs -- label-granularity problems.}
 \end{frame}
 
 % ---------------------------------------------------------------- 11
-\begin{frame}{Cost: accuracy vs trainable parameters and time}{[kisi2 + demo: ihsanyagiz]}
+\begin{frame}{Cost: accuracy vs trainable parameters and time}{[E. E. Akbuga + demo: \.{I}. Y. Sak{\i}zl{\i}o\u{g}lu]}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.52\textwidth}
       \small
@@ -341,7 +341,7 @@
     \small\texttt{python demo/app.py} $\rightarrow$ results explorer, $\lambda$ ablation, live zero-shot.
   \end{block}
   \src{train\_time\_sec / trainable\_params columns of results/main\_summary.csv}
-  \note{Speaker: kisi2 (~40 s) + ihsanyagiz runs the demo (~2 min). Tab 1: switch CLIP to SigLIP on EuroSAT
+  \note{Speaker: Efran Efe Akbuga (~40 s) + ihsanyagiz runs the demo (~2 min). Tab 1: switch CLIP to SigLIP on EuroSAT
   K=16, badges turn red for Linear Probe. Tab 2: SigLIP lambda curve peaks at 0. Tab 3: upload an image (CLIP;
   offline only with cached weights).}
 \end{frame}
@@ -366,7 +366,7 @@
     Report per-backbone, per-seed significance -- a pooled average would have called this a tie.
   \end{block}
   \src{Code, results and demo: repository README; paper in Springer LNCS format}
-  \note{Speaker: kisi2 (~60 s), then all three take questions. Limitations: cannot claim the result holds for
+  \note{Speaker: Efran Efe Akbuga (~60 s), then all three take questions. Limitations: cannot claim the result holds for
   larger backbones or other SigLIP layers. The method ranking is backbone-dependent.}
 \end{frame}
 
