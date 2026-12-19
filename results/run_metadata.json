@@ -1,0 +1,100 @@
+{
+  "git_commit": "93a9534",
+  "invocations": [
+    {
+      "git_commit": "93a9534",
+      "started_utc": "2026-12-17T16:46:48+00:00",
+      "models": [
+        "clip_vit_b16",
+        "siglip_vit_b16"
+      ],
+      "datasets": [
+        "eurosat",
+        "dtd",
+        "flowers102"
+      ],
+      "shots": [
+        1,
+        4,
+        16
+      ],
+      "seeds": [
+        42,
+        123,
+        456,
+        789,
+        1024
+      ],
+      "methods": [
+        "zero_shot",
+        "linear_probe",
+        "tip_adapter",
+        "tip_adapter_f",
+        "clip_adapter",
+        "prolip"
+      ],
+      "device": "cuda",
+      "skip_existing": true,
+      "alpha": 0.05,
+      "run_config": {
+        "lp_c_grid": [
+          0.001,
+          0.01,
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "tip_alpha_grid": [
+          0.1,
+          0.5,
+          1.0,
+          3.0,
+          10.0,
+          30.0
+        ],
+        "tip_beta_grid": [
+          0.5,
+          1.0,
+          2.0,
+          3.0,
+          5.5,
+          7.0,
+          10.0
+        ],
+        "tipf_epochs": 20,
+        "tipf_lr": 0.001,
+        "tipf_batch_size": 256,
+        "ca_residual_ratios": [
+          0.2,
+          0.4,
+          0.6,
+          0.8
+        ],
+        "ca_lrs": [
+          0.001,
+          0.0001
+        ],
+        "ca_epochs": 50,
+        "ca_batch_size": 32,
+        "ca_reduction": 4,
+        "prolip_lam_grid": [
+          0.01,
+          0.1,
+          1.0,
+          10.0,
+          50.0
+        ],
+        "prolip_lr_grid": [
+          0.0001,
+          0.0005,
+          0.001
+        ],
+        "prolip_epochs": 300,
+        "latency_warmup": 1,
+        "latency_repeats": 3
+      }
+    }
+  ]
+}

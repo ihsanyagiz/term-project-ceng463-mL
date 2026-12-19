@@ -1,0 +1,79 @@
+{
+  "cache_dir": "/content/drive/MyDrive/ceng463_c1/cache/features",
+  "output_dir": "/content/drive/MyDrive/ceng463_c1/results/ablations",
+  "models": [
+    "clip_vit_b16",
+    "siglip_vit_b16"
+  ],
+  "datasets": [
+    "eurosat",
+    "dtd",
+    "flowers102"
+  ],
+  "shots": [
+    1,
+    4,
+    16
+  ],
+  "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+  ],
+  "device": "auto",
+  "only": [
+    "prolip_lambda"
+  ],
+  "val_per_class": null,
+  "lambdas": [
+    0.0,
+    0.01,
+    0.1,
+    0.5,
+    1.0,
+    5.0,
+    10.0,
+    50.0,
+    100.0
+  ],
+  "prolip_lrs": [
+    0.0001
+  ],
+  "prolip_epochs": 300,
+  "prolip_loss": "ce",
+  "residual_ratios": [
+    0.0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+  ],
+  "clip_adapter_lrs": [
+    0.001
+  ],
+  "clip_adapter_epochs": 50,
+  "tip_alphas": [
+    0.1,
+    0.5,
+    1.0,
+    3.0,
+    10.0,
+    30.0
+  ],
+  "tip_betas": [
+    1.0,
+    3.0,
+    5.5,
+    10.0
+  ],
+  "sensitivity_shots": null,
+  "error_shot": null,
+  "top_k": 10,
+  "rate_tol": 1e-09,
+  "git_commit": "93a9534",
+  "device_resolved": "cuda",
+  "started_utc": "2026-12-17T17:27:02+00:00"
+}
