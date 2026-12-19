@@ -15,14 +15,14 @@ style: |
 
 <!-- Numbers on every slide come from results/ (git commit 93a9534, 5 seeds:
 42/123/456/789/1024, Colab T4). Sources are given in the small footers.
-Speaker split: ihsanyagiz = slides 1-4 + live demo, kisi1 = slides 5-8, kisi2 = slides 9-12. -->
+Speaker split: ihsanyagiz = slides 1-4 + live demo, Arda Beri (300206011) = slides 5-8, Efran Efe Akbuga (300206004) = slides 9-12. -->
 
 # Adapting CLIP / SigLIP to a New Domain with a Few Examples
 
 ## An honest 5-seed benchmark of zero-shot, linear probing and lightweight adapters
 
 CENG 463 Machine Learning - Term Project (C1)
-ihsanyagiz &middot; kisi1 &middot; kisi2
+ihsanyagiz &middot; Arda Beri (300206011) &middot; Efran Efe Akbuga (300206004)
 
 <span class="small">Reference: ProLIP - "CLIP's Visual Embedding Projector is a Few-shot Cornucopia" (arXiv:2410.05270)</span>
 
@@ -94,7 +94,7 @@ Speaker: ihsanyagiz (~60 s)
 - Few-shot results are notoriously noisy: one lucky seed can change the ranking. Hence 5 seeds and paired tests.
 - A "win" in our tables means: significant on all 5 seeds after Holm correction - a deliberately strict criterion.
 - We also keep timings and parameter counts so the ranking can be read as an accuracy/cost trade-off.
-- Hand-over to kisi1 for the results.
+- Hand-over to Arda Beri (300206011) for the results.
 -->
 
 ---
@@ -114,7 +114,7 @@ Speaker: ihsanyagiz (~60 s)
 <span class="small">results/main_summary.csv; results/global_wilcoxon.csv</span>
 
 <!--
-Speaker: kisi1 (~70 s)
+Speaker: Arda Beri (300206011) (~70 s)
 - Read the table row by row: on CLIP ProLIP has the best average, on SigLIP CLIP-Adapter does, and ProLIP falls to second.
 - Adaptation helps a lot: +17.7 pp mean over zero-shot for ProLIP across all 18 configs.
 - But one-shot linear probing is a trap on DTD: with 47 classes and one image each, logistic regression throws away the text prior and is worse than zero-shot.
@@ -137,7 +137,7 @@ Speaker: kisi1 (~70 s)
 <span class="small">results/main_summary.csv; results/significance_summary.csv</span>
 
 <!--
-Speaker: kisi1 (~60 s)
+Speaker: Arda Beri (300206011) (~60 s)
 - This reproduces the qualitative claim of the ProLIP paper on CLIP: tuning the projector with a small penalty is a strong, cheap few-shot learner.
 - Note the wording: "1st in 7/9; never significantly worse under the all-seeds rule". Against CLIP-Adapter the advantage is small (e.g. +0.99 pp at EuroSAT K=16) and significant on all seeds in only 2 of 9 configs.
 -->
@@ -158,7 +158,7 @@ Speaker: kisi1 (~60 s)
 <span class="small">results/significance_summary.csv; results/global_wilcoxon.csv</span>
 
 <!--
-Speaker: kisi1 (~70 s)
+Speaker: Arda Beri (300206011) (~70 s)
 - This is our central finding and the reason we added a second backbone.
 - The red cells are real: these are 5-out-of-5-seed significant losses after Holm correction, not noise.
 - If we had only reported pooled numbers, we would conclude "ProLIP ties CLIP-Adapter" - true on average, but misleading for both backbones.
@@ -181,10 +181,10 @@ Speaker: kisi1 (~70 s)
 <span class="small">results/global_wilcoxon.csv</span>
 
 <!--
-Speaker: kisi1 (~50 s)
+Speaker: Arda Beri (300206011) (~50 s)
 - Every comparison except CLIP-Adapter survives Holm correction at 5%. Only ProLIP-vs-X pairs were tested; the order among the baselines is by mean accuracy only.
 - Linear probe's mean deficit (+4.99 pp in ProLIP's favour) is driven by the 1-shot settings; at K=16 linear probing is competitive or better.
-- Hand-over to kisi2: why does SigLIP behave differently?
+- Hand-over to Efran Efe Akbuga (300206004): why does SigLIP behave differently?
 -->
 
 ---
@@ -207,7 +207,7 @@ ProLIP re-run at K=16 with λ = 0 added to the grid (still selected on validatio
 <span class="small">results/ablations/prolip_lambda_ablation.csv; results/ablations/error_analysis.json</span>
 
 <!--
-Speaker: kisi2 (~80 s)
+Speaker: Efran Efe Akbuga (300206004) (~80 s)
 - Hypothesis 1: the penalty towards W0 is too strong for SigLIP. Test: allow lambda = 0. Validation indeed picks lambda = 0 for SigLIP everywhere, and accuracy goes up.
 - But it closes only 38% / 88% / 46% of the gap - ProLIP is still behind on all three datasets.
 - Hypothesis 2 (supported, not proven): SigLIP's "projector" is a hidden MLP layer inside a residual block; tuning it is not the same operation as tuning CLIP's final linear projection, so the ProLIP recipe does not transfer directly.
@@ -234,7 +234,7 @@ New, smaller confusions appear between **visually close** classes, e.g. brushlan
 <span class="small">results/ablations/error_analysis.json</span>
 
 <!--
-Speaker: kisi2 (~60 s)
+Speaker: Efran Efe Akbuga (300206004) (~60 s)
 - Zero-shot errors are mostly prompt/semantic failures: "lake or sea" text is closer to "highway" for blurry 64x64 satellite tiles.
 - A handful of labelled images per class removes these almost completely.
 - What remains are genuinely ambiguous pairs (crop types, banded vs lined textures) - these are label-granularity problems, not projector problems.
@@ -256,7 +256,7 @@ Speaker: kisi2 (~60 s)
 <span class="small">train_time_sec / trainable_params columns of results/main_summary.csv</span>
 
 <!--
-Speaker: kisi2 (~40 s) + ihsanyagiz runs the demo (~2 min)
+Speaker: Efran Efe Akbuga (300206004) (~40 s) + ihsanyagiz runs the demo (~2 min)
 - All methods are cheap because the backbone is frozen and features are cached; differences are seconds, not hours.
 - DEMO (ihsanyagiz): Tab 1 - switch CLIP -> SigLIP on EuroSAT K=16 and show the badges turn from green to red for Linear Probe. Tab 2 - SigLIP lambda curve peaks at 0. Tab 3 - upload an image (CLIP; works offline only with cached weights, otherwise the app shows a message).
 -->
@@ -278,7 +278,7 @@ Speaker: kisi2 (~40 s) + ihsanyagiz runs the demo (~2 min)
 <span class="small">Code, results and demo: repository README; paper in Springer LNCS format.</span>
 
 <!--
-Speaker: kisi2 (~60 s), then all three take questions
+Speaker: Efran Efe Akbuga (300206004) (~60 s), then all three take questions
 - Re-state the four findings in one breath each.
 - Limitations honestly: we cannot claim the result holds for larger backbones or other SigLIP layers.
 - Final message: the method ranking is backbone-dependent; evaluation protocol matters as much as the method.

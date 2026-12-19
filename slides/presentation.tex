@@ -1,6 +1,6 @@
 % CENG 463 Term Project (C1) -- 16:9 Beamer version of slides/presentation.md
 % Numbers come from results/ (git commit 93a9534, 5 seeds: 42/123/456/789/1024, Colab T4).
-% Speaker split: ihsanyagiz = slides 1-4 + live demo, kisi1 = slides 5-8, kisi2 = slides 9-12.
+% Speaker split: I. Y. Sakizlioglu = slides 1-4 + live demo, A. Beri = slides 5-8, E. E. Akbuga = slides 9-12.
 % Compiles with Tectonic (XeTeX) and with pdfLaTeX on Overleaf; no extra fonts needed.
 \documentclass[aspectratio=169,10pt]{beamer}
 
@@ -49,8 +49,8 @@
 
 \title[Few-shot CLIP/SigLIP adaptation]{Adapting CLIP / SigLIP to a New Domain with a Few Examples}
 \subtitle{An honest 5-seed benchmark of zero-shot, linear probing and lightweight adapters}
-\author[\texorpdfstring{ihsanyagiz \(\cdot\) kisi1 \(\cdot\) kisi2}{ihsanyagiz, kisi1, kisi2}]{\texorpdfstring{ihsanyagiz \(\cdot\) kisi1 \(\cdot\) kisi2}{ihsanyagiz, kisi1, kisi2}}
-\institute[CENG 463]{CENG 463 Machine Learning -- Term Project (C1)}
+\author[\texorpdfstring{Sak{\i}zl{\i}o\u{g}lu \(\cdot\) Beri \(\cdot\) Akbuga}{Sakizlioglu, Beri, Akbuga}]{\texorpdfstring{\.{I}hsan Ya\u{g}{\i}z Sak{\i}zl{\i}o\u{g}lu (300201071) \(\cdot\) Arda Beri (300206011) \(\cdot\) Efran Efe Akbuga (300206004)}{Ihsan Yagiz Sakizlioglu (300201071), Arda Beri (300206011), Efran Efe Akbuga (300206004)}}
+\institute[IZTECH -- CENG 463]{Department of Computer Engineering, \.{I}zmir Institute of Technology (IZTECH)\\CENG 463 Machine Learning -- Term Project (C1)}
 \date{}
 
 \begin{document}
@@ -60,8 +60,9 @@
   \titlepage
   \vspace{-1.2em}
   \begin{center}
-    {\scriptsize\textcolor{softgray}{Reference: ProLIP -- ``CLIP's Visual Embedding Projector is a Few-shot Cornucopia'' (arXiv:2410.05270)}}\\[0.3em]
-    {\scriptsize\textcolor{softgray}{[Speaker: ihsanyagiz]}}
+    {\scriptsize\textcolor{softgray}{Reference: ProLIP -- ``CLIP's Visual Embedding Projector is a Few-shot Cornucopia'' (arXiv:2410.05270)}}\\[0.2em]
+    {\scriptsize\textcolor{softgray}{Code \& Results: \texttt{https://github.com/ihsanyagiz/term-project-ceng463-mL}}}\\[0.2em]
+    {\scriptsize\textcolor{softgray}{[Speaker: \.{I}. Y. Sak{\i}zl{\i}o\u{g}lu]}}
   \end{center}
   \note{Speaker: ihsanyagiz (~40 s). Introduce team and topic (1, 4 or 16 labelled images per class);
   reference paper ProLIP fine-tunes only the visual embedding projector. Spoiler: ProLIP is best or
@@ -69,7 +70,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 2
-\begin{frame}{Motivation and research question}{[ihsanyagiz]}
+\begin{frame}{Motivation and research question}{[\.{I}. Y. Sak{\i}zl{\i}o\u{g}lu]}
   \begin{itemize}
     \item Foundation VLMs (CLIP, SigLIP) classify \textbf{zero-shot} from text prompts, but accuracy drops on
           \textbf{out-of-domain} data (satellite images, textures, fine-grained flowers).
@@ -87,7 +88,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 3
-\begin{frame}{Methods compared (backbone always frozen)}{[ihsanyagiz]}
+\begin{frame}{Methods compared (backbone always frozen)}{[\.{I}. Y. Sak{\i}zl{\i}o\u{g}lu]}
   \small
   \begin{center}
   \begin{tabular}{@{}llr@{}}
@@ -115,7 +116,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 4
-\begin{frame}{Protocol: designed to avoid optimistic numbers}{[ihsanyagiz]}
+\begin{frame}{Protocol: designed to avoid optimistic numbers}{[\.{I}. Y. Sak{\i}zl{\i}o\u{g}lu]}
   \begin{itemize}
     \item \textbf{Datasets:} EuroSAT (10 cls, fixed 30\% hold-out test), DTD (47 cls), Flowers102 (102 cls, official test).
     \item \textbf{18 configurations} = 2 backbones $\times$ 3 datasets $\times$ $K\in\{1,4,16\}$;
@@ -135,7 +136,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 5
-\begin{frame}{Headline: every method beats zero-shot -- but the winner depends on the backbone}{[kisi1]}
+\begin{frame}{Headline: every method beats zero-shot -- but the winner depends on the backbone}{[A. Beri]}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.54\textwidth}
       \scriptsize
@@ -171,7 +172,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 6
-\begin{frame}{CLIP: ProLIP 1st in 7/9; never significantly worse under the all-seeds rule}{[kisi1]}
+\begin{frame}{CLIP: ProLIP 1st in 7/9; never significantly worse under the all-seeds rule}{[A. Beri]}
   \small
   \begin{itemize}
     \item ProLIP is \textbf{ranked 1st in 7/9} CLIP configurations.
@@ -192,7 +193,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 7
-\begin{frame}{SigLIP: the advantage does not transfer}{[kisi1]}
+\begin{frame}{SigLIP: the advantage does not transfer}{[A. Beri]}
   \small
   \begin{itemize}
     \item ProLIP is \textbf{1st in only 1/9} SigLIP configurations (DTD $K=1$: 69.45\%).
@@ -214,7 +215,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 8
-\begin{frame}{Global statistics over 18 configurations (ProLIP vs X)}{[kisi1]}
+\begin{frame}{Global statistics over 18 configurations (ProLIP vs X)}{[A. Beri]}
   \begin{center}
   \begin{tabular}{@{}lccc@{}}
     \toprule
@@ -241,7 +242,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 9
-\begin{frame}{Why? The $\lambda$ penalty explains only part of the SigLIP gap}{[kisi2]}
+\begin{frame}{Why? The $\lambda$ penalty explains only part of the SigLIP gap}{[E. E. Akbuga]}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.63\textwidth}
       \footnotesize
@@ -285,7 +286,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 10
-\begin{frame}{Error analysis: what does adaptation fix?}{[kisi2]}
+\begin{frame}{Error analysis: what does adaptation fix?}{[E. E. Akbuga]}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.58\textwidth}
       \small
@@ -346,7 +347,7 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 12
-\begin{frame}{Conclusions and limitations}{[kisi2]}
+\begin{frame}{Conclusions and limitations}{[E. E. Akbuga]}
   \small
   \textbf{Findings}
   \begin{enumerate}

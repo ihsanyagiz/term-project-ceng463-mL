@@ -34,13 +34,10 @@
 \title{Does Projector Fine-Tuning Transfer Beyond CLIP? A Leakage-Free Few-Shot Comparison of Adaptation Methods for CLIP and SigLIP}
 \titlerunning{Does Projector Fine-Tuning Transfer Beyond CLIP?}
 
-% Overleaf: replace the bracketed author and affiliation fields below.
-\author{[Author~1]\inst{1} \and
-[Author~2]\inst{1} \and
-[Author~3]\inst{1}}
-\authorrunning{[Author~1] et al.}
-\institute{[Department of Computer Engineering, University, City, Country]\\
-\email{[e-mail addresses]}}
+\author{\.{I}hsan Ya\u{g}{\i}z Sak{\i}zl{\i}o\u{g}lu \and Arda Beri \and Efran Efe Akbuga}
+\authorrunning{Sak{\i}zl{\i}o\u{g}lu et al.}
+\institute{Computer Engineering, \.{I}zmir Institute of Technology, \.{I}zmir, T\"{u}rkiye\\
+{\scriptsize CENG~463 (IDs: 300201071, 300206011, 300206004) $\cdot$ \url{https://github.com/ihsanyagiz/term-project-ceng463-mL}}}
 
 \maketitle
 
@@ -199,7 +196,7 @@ the projector.
 
 \begin{figure}[t]
 \centering
-\resizebox{0.76\textwidth}{!}{%
+\resizebox{0.71\textwidth}{!}{%
 \begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.6mm]},
   box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=7mm},
   fz/.style={box, fill=black!8},
@@ -326,21 +323,21 @@ are released in the project repository.
 
 \input{tables/tab_main_compact}
 
-\begin{figure}[t]
+\begin{figure}[tb]
 \centering
-\begin{minipage}[t]{0.495\textwidth}
+\begin{minipage}[t]{0.48\textwidth}
 \centering
 \includegraphics[width=\linewidth]{figures/fig_shot_scaling.pdf}
 \caption{Top-1 accuracy vs.\ shots per class (mean $\pm$ std over 5 seeds);
 top: CLIP, bottom: SigLIP. Dashed: zero-shot.}
 \label{fig:shot_scaling}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.475\textwidth}
+\begin{minipage}[t]{0.46\textwidth}
 \centering
 \includegraphics[width=\linewidth]{figures/fig_prolip_lambda.pdf}
-\caption{Diagnostic ProLIP $\lambda$ ablation at $K=16$, fixed learning rate
-$10^{-4}$ (mean $\pm$ std over 5 seeds). Top: test accuracy; bottom:
-$\lVert W-W_0\rVert_F$; $\lambda=0$ left of the dotted line.}
+\caption{Diagnostic ProLIP $\lambda$ ablation at $K=16$, fixed lr
+$10^{-4}$ (5-seed mean $\pm$ std). Top: test acc; bottom:
+$\lVert W-W_0\rVert_F$; $\lambda=0$ left of dotted line.}
 \label{fig:prolip_lambda}
 \end{minipage}
 \end{figure}
@@ -484,61 +481,55 @@ and 294,912 for CLIP-Adapter, 5,130--78,438 for the linear probe and up to
 ProLIP is Pareto-optimal on CLIP but dominated on SigLIP, where Tip-Adapter-F is faster and slightly more accurate and
 CLIP-Adapter is more accurate with eight times fewer trainable parameters.
 
-\subsection{Error Analysis}
+\subsubsection{Error analysis.}
 \label{sec:error}
-Confusion matrices at $K=16$ (summed over seeds; ProLIP with $\lambda$
-selected on validation from the ablation grid) show that in all six
-backbone--dataset combinations each of the ten most frequent zero-shot
-confusions decreased in rate. On CLIP EuroSAT
-(55.3\% $\rightarrow$ 87.5\%), ``lake or sea'' and ``forest'' are predicted
-as ``highway or road'' for 66.8\% and 47.2\% of their test images under
-zero-shot but only 0.13\% and 0.07\% after adaptation; ``permanent crop
-land'' $\rightarrow$ ``annual crop land'' (47.6\% $\rightarrow$ 9.0\%) remains
-the most frequent error. Near-synonyms such as DTD ``dotted''
-$\rightarrow$ ``polka-dotted'' remain hard (97.5\% $\rightarrow$ 29.5\%).
+At $K=16$ (confusion matrices summed over seeds; ProLIP $\lambda$ chosen on
+validation from the ablation grid), all ten most frequent zero-shot confusions
+decreased in every backbone--dataset pair. On CLIP EuroSAT
+(55.3\%$\rightarrow$87.5\%), ``lake or sea'' and ``forest'' misclassified as
+``highway or road'' drop from 66.8\% and 47.2\% to 0.13\% and 0.07\%, while
+``permanent crop''$\rightarrow$``annual crop'' (47.6\%$\rightarrow$9.0\%) and
+near-synonyms like DTD ``dotted''$\rightarrow$``polka-dotted''
+(97.5\%$\rightarrow$29.5\%) remain hardest.
 
 \subsection{Limitations and Threats to Validity}
 \label{sec:limitations}
 \emph{Noisy selection at $K=1$.} With one validation image per class,
-selection is unreliable: on CLIP EuroSAT 1-shot the main-table ProLIP reaches
-66.20\%, whereas the fixed-learning-rate ablation reaches 68.88\% already at
-$\lambda=0$ and at least that for every $\lambda\le10$.
-\emph{Grid boundary.} The grid starts at the often-selected $\lambda=0.01$,
-so the main table understates ProLIP on SigLIP, although the gap persists at
-$\lambda=0$. \emph{Comparability.} Our EuroSAT test set is a 30\% hold-out,
-not the CoOp split, and our CLIP-Adapter normalises features first, so
-absolute numbers are not directly comparable with published ones.
-\emph{Scope.} We study two ViT-B/16 backbones, three datasets and five seeds;
-the SigLIP explanations are hypotheses, not verified causes, and a sigmoid
-training objective for SigLIP was not evaluated. Timings exclude the one-off
-feature extraction.
+selection is noisy: on CLIP EuroSAT 1-shot main-table ProLIP reaches
+66.20\% vs.\ 68.88\% in the fixed-lr ablation ($\lambda=0$).
+\emph{Grid boundary.} Starting at $\lambda=0.01$ understates ProLIP on SigLIP,
+though the gap persists at $\lambda=0$. \emph{Comparability.} Our EuroSAT
+30\% hold-out differs from CoOp's split and our CLIP-Adapter normalises inputs
+first, so absolute numbers are not directly comparable to published values.
+\emph{Scope.} We evaluate two ViT-B/16 backbones, three datasets and five
+seeds; the SigLIP explanations are hypotheses, a sigmoid ProLIP loss was not
+tested, and timings exclude the one-off feature extraction.
 
 % =====================================================================
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
 Under a leakage-free, pre-registered protocol, regularised projector
-fine-tuning is, on average, the most accurate few-shot method for CLIP
-ViT-B/16, although its advantage over a normalised CLIP-Adapter is
-significant in only two of nine cells. It does not transfer to SigLIP
-ViT-B/16, whose projector is the output layer of an attention-pooling MLP:
-there CLIP-Adapter and, with 16 shots, a linear probe are more accurate, and
-removing the penalty recovers only part of the difference, so few-shot
-rankings are backbone-dependent. Future work should (i) use a
-scale-normalised penalty such as
-$\lambda\lVert W-W_0\rVert_F^2/\lVert W_0\rVert_F^2$, (ii) include
-$\lambda=0$ in the grid, (iii) train ProLIP on SigLIP with its native sigmoid
-loss, and (iv) use larger validation pools at $K=1$.
+fine-tuning is, on average, the most accurate few-shot method on CLIP ViT-B/16
+(though significantly ahead of normalised CLIP-Adapter in only 2/9 cells),
+but does not transfer to SigLIP ViT-B/16, whose projector ends an
+attention-pooling MLP: there CLIP-Adapter and, at 16 shots, linear probing
+win, and removing the penalty closes only part of the gap. Future work should
+test scale-normalised penalties
+($\lambda\lVert W-W_0\rVert_F^2/\lVert W_0\rVert_F^2$), include $\lambda=0$
+in the grid, train SigLIP ProLIP with its native sigmoid loss, and use larger
+$K=1$ validation pools.
 
 % =====================================================================
 \subsubsection*{Declarations}
-\textbf{Competing interests:} none. \textbf{Data and code:} all datasets are
-public; code, configurations, the frozen protocol, per-seed predictions and
-all result files are available in the project repository.
-\textbf{Generative AI:} Anthropic Claude models, used through coding-agent
-tools, helped implement and test the code, organise the literature and draft
-and edit the text under the authors' direction; all numbers come from the
-generated result files, all references were checked against Crossref,
-publisher or arXiv metadata, and the authors take full responsibility.
+\textbf{Competing interests:} none. \textbf{Code \& data:} public datasets;
+code, protocol and results are released in our
+\href{https://github.com/ihsanyagiz/term-project-ceng463-mL}{GitHub repository}
+(URL in header).
+\textbf{Generative AI:} Anthropic Claude and Google Antigravity coding-agent
+tools assisted with implementation, testing, literature organisation and text
+editing under the authors' direction; all numbers come from recorded result
+files, all references were verified against Crossref, publisher or arXiv
+records, and the authors take full responsibility.
 
 % ---------------------------------------------------------------------
 \bibliographystyle{splncs04}

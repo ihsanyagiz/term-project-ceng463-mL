@@ -17,7 +17,7 @@ We systematically evaluate five adaptation paradigms across two vision-language 
 ## Repository Structure
 ```text
 ├── README.md                 # Project overview & reproducibility instructions
-├── TASKS.md                  # 3-person task board & roadmap (ihsanyagiz, kişi1, kişi2)
+├── TASKS.md                  # 3-person task board & roadmap (İhsan Yağız Sakızlıoğlu, Arda Beri, Efran Efe Akbuga)
 ├── PAPER_GUIDE.md            # Springer LNCS 8–11 page formatting & submission checklist
 ├── requirements.txt          # Pinned Python dependencies
 ├── configs/                  # YAML experiment configurations
@@ -34,7 +34,7 @@ We systematically evaluate five adaptation paradigms across two vision-language 
 ```
 
 ## Team & Workflow
-See [TASKS.md](TASKS.md) for the shared task chart, ownership (`ihsanyagiz`, `kişi1`, `kişi2`), branch naming rules, and PR guidelines.
+See [TASKS.md](TASKS.md) for the shared task chart, ownership (`İhsan Yağız Sakızlıoğlu [300201071]`, `Arda Beri [300206011]`, `Efran Efe Akbuga [300206004]`), branch naming rules, and PR guidelines.
 See [PAPER_GUIDE.md](PAPER_GUIDE.md) for the manuscript structure, Overleaf rules, and academic integrity checklist.
 
 ## Quickstart
@@ -61,5 +61,5 @@ python scripts/generate_plots.py --results-dir results --output-dir paper/figure
 python demo/app.py --port 7860
 # Opens interactive local demo at http://127.0.0.1:7860
 ```
-- **Presentation slides:** [`slides/presentation.md`](slides/presentation.md) (12 Marp slides with speaker notes).
-- **Research paper (Springer LNCS, 8–11 pages):** Upload `paper/main.tex`, `paper/refs.bib`, `paper/figures/`, and `paper/tables/` into the official Overleaf LNCS template and share with `aytugonan@gmail.com`.
+- **Presentation slides:** [`slides/presentation.tex`](slides/presentation.tex) / [`slides/presentation.pdf`](slides/presentation.pdf) (16:9 Beamer, 12 slides) and [`slides/presentation.md`](slides/presentation.md).
+- **Research paper (Springer LNCS, 11 pages):** [`paper/main.tex`](paper/main.tex) / [`paper/main.pdf`](paper/main.pdf) — upload `paper/main.tex`, `paper/refs.bib`, `paper/figures/`, and `paper/tables/` into the official Overleaf LNCS template and share with `aytugonan@gmail.com`.
