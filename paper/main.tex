@@ -412,10 +412,12 @@ epochs, batch 32; ProLIP as in Algorithm~1. Ties are broken by grid order.
 The primary metric is top-1 test accuracy; macro-F1 is also recorded
 because Flowers102 is imbalanced. Efficiency is measured by trainable
 parameters, training time of the selected configuration, time of the full
-validation sweep and inference time per sample on cached features. We use
-Python~3.11, PyTorch~2.6.0, OpenCLIP 4.3.0 (\texttt{ViT-B-16}/\texttt{openai}
-with QuickGELU and \texttt{ViT-B-16-SigLIP}/\texttt{webli}), scikit-learn
-1.9.1 and SciPy 1.17.1 on a Google Colab NVIDIA T4 GPU (16\,GB). With seeds
+validation sweep and inference time per sample on cached features. Local development and unit tests use the pinned \texttt{requirements.txt}
+environment (Python~3.11, PyTorch~2.6.0, OpenCLIP~4.3.0, scikit-learn~1.9.1,
+SciPy~1.17.1); all reported experiments ran on a Google Colab NVIDIA T4 GPU
+(16\,GB, CUDA) with Colab's preinstalled PyTorch~2.14.1/torchvision~0.29.1,
+OpenCLIP~4.3.0 (\texttt{ViT-B-16}/\texttt{openai} with QuickGELU and
+\texttt{ViT-B-16-SigLIP}/\texttt{webli}) and scikit-learn~1.10.0. With seeds
 42, 123, 456, 789 and 1024, each method is run $2\times3\times3\times5=90$
 times. Every output row stores the git commit of the producing code
 (93a9534); code, configurations, predictions and results are released in the
@@ -510,10 +512,11 @@ $\lVert W-W_0\rVert_F$. $\lambda=0$ is shown left of the dotted line.}
 In the main experiments validation chose the smallest grid value
 $\lambda=0.01$ in 39 of 45 SigLIP runs (the others chose $0.1$) and in 32 of
 45 CLIP runs; as $\lambda$ is the outer grid loop, ties also resolve towards
-$0.01$. On SigLIP, accuracy at fixed learning rate decreases monotonically
+$0.01$. On SigLIP, accuracy at fixed learning rate is non-increasing
 with $\lambda$ in every cell, and when $\lambda=0$ is offered to validation
 (Section~\ref{sec:error}) it is selected for all 15 SigLIP seed--dataset
-pairs: the optimum lies at or beyond the grid's lower boundary.
+pairs at $K=16$ (11/15 at $K=4$ and 7/15 at $K=1$): the optimum lies at or
+beyond the grid's lower boundary.
 
 \subsubsection{Large $\lambda$ over-regularises rather than under-trains.}
 As $\lambda$ grows, $\lVert W-W_0\rVert_F$ approaches zero while the final
@@ -540,16 +543,20 @@ other CLIP cells, $\lambda=0$ is within 0.22\pp{} of the best $\lambda$.
 
 \subsubsection{Hypotheses for the SigLIP gap.}
 The penalty gradient $2\lambda(w-w_0)$ is identical per element for both
-backbones, so the larger SigLIP projector alone does not explain the gap. We
-propose three hypotheses: (i) the per-element gradient scale of the
-\emph{data} loss differs between the projectors, so the same $\lambda$ and
-learning rate imply different effective regularisation (at $\lambda=0.01$
-SigLIP moves its projector further than CLIP, 3.78 vs.\ 1.96 on DTD 16-shot);
-(ii) the
-3072-dimensional \texttt{fc2} input has a different scale and lies inside the
-MAP block, so updates of $W$ interact with the fixed residual $r$ in
-Eq.~(\ref{eq:proj}); (iii) SigLIP was pre-trained with a sigmoid loss but is
-adapted with cross-entropy, under which $b_s$ is inactive.
+backbones, and at $\lambda=0.01$ on DTD 16-shot the per-element RMS weight
+shift is actually slightly \emph{smaller} for SigLIP
+($3.78/\sqrt{2.36\times10^6}\approx0.0025$) than for CLIP
+($1.96/\sqrt{3.93\times10^5}\approx0.0031$); moreover, AdamW normalises
+gradients element-wise. Thus parameter count alone does not explain the gap.
+We highlight two primary architectural and objective hypotheses and one
+secondary optimisation hypothesis: (i) the 3072-dimensional \texttt{fc2}
+input has a different activation scale and lies inside the MAP block, so
+updates of $W$ interact with the fixed residual stream $r$ in
+Eq.~(\ref{eq:proj}); (ii) SigLIP was pre-trained with a sigmoid loss but is
+adapted here with cross-entropy, under which $b_s$ is inactive; and (iii) the
+effective balance between the data-loss gradient and the proximity term under
+AdamW may still differ across backbones, motivating scale-normalised penalties
+in future work.
 
 \subsection{Hyperparameter Sensitivity (RQ4)}
 In separate sweeps at $K\in\{4,16\}$, CLIP-Adapter is robust: for

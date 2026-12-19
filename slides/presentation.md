@@ -123,7 +123,7 @@ Speaker: kisi1 (~70 s)
 
 ---
 
-## CLIP: ProLIP leads or ties in all 9 configurations
+## CLIP: ProLIP 1st in 7/9; never significantly worse under the all-seeds rule
 
 - ProLIP is **ranked 1st in 7/9** CLIP configurations.
 - The 2 exceptions are **not significant** losses:
@@ -139,7 +139,7 @@ Speaker: kisi1 (~70 s)
 <!--
 Speaker: kisi1 (~60 s)
 - This reproduces the qualitative claim of the ProLIP paper on CLIP: tuning the projector with a small penalty is a strong, cheap few-shot learner.
-- Note the wording: "leads or ties". Against CLIP-Adapter the advantage is small (e.g. +0.99 pp at EuroSAT K=16) and significant on all seeds in only 2 of 9 configs.
+- Note the wording: "1st in 7/9; never significantly worse under the all-seeds rule". Against CLIP-Adapter the advantage is small (e.g. +0.99 pp at EuroSAT K=16) and significant on all seeds in only 2 of 9 configs.
 -->
 
 ---
@@ -267,7 +267,7 @@ Speaker: kisi2 (~40 s) + ihsanyagiz runs the demo (~2 min)
 
 **Findings**
 1. Any few-shot adaptation beats zero-shot (ProLIP 18/18), except 1-shot linear probing on DTD.
-2. **CLIP:** ProLIP leads or ties in all 9 configs, never significantly worse than a baseline.
+2. **CLIP:** ProLIP is 1st in 7/9 configs and never significantly worse than any baseline under the all-seeds rule.
 3. **SigLIP:** ProLIP does not transfer directly - CLIP-Adapter / Linear Probe win; 6 baseline wins are 5/5-seed significant.
 4. Removing the penalty (λ = 0) closes only **38-88%** of the SigLIP gap; the remainder points to the **MAP-MLP fc2** not being a true projection head.
 
