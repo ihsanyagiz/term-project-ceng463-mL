@@ -56,7 +56,14 @@ Durum etiketleri: `[ ] Yapılacak` · `[~] Devam Ediyor` · `[x] Tamamlandı`
 | **G08** | Hesaplama maliyeti (eğitim süresi, parametre sayısı, VRAM) + CLIP vs SigLIP + Patron protokolü (`PROTOCOL.md`, 5 seed, Holm/Wilcoxon, aşamalı Colab) | `kişi1` | `ozellik/g08-patron-protokol` | `G06` | `[x]` |
 | **G10** | Makale grafikleri (shot-accuracy eğrileri, $\lambda$ grafiği, confusion matrix, framework diyagramı) & LaTeX tablolar (`scripts/generate_plots.py`) | `kişi2` | `ozellik/g10-grafik-tablo` | `G06`, `G07` | `[x]` |
 | **G11** | Literatür taraması: 15–30 **doğrulanmış** BibTeX kaydı (`paper/refs.bib`), karşılaştırmalı literatür tablosu, Sec. 1 & Sec. 2 taslağı | `kişi2` | `ozellik/g11-literatur-bibtex` | `G00` | `[x]` |
-| **G09** | Colab T4 gerçek deneyleri + Springer LNCS (8–11 sayfa) makale birleştirme, Overleaf paylaşımı, son kontroller & reproducibility README | `ihsanyagiz` + Ekip | `ozellik/g09-makale-final` | Tümü | `[~]` |
+| **G09** | Colab T4 gerçek deneyleri + Springer LNCS (8–11 sayfa) makale (`paper/main.tex`) | `ihsanyagiz` + Ekip | `ozellik/g09-makale-final` | Tümü | `[x]` |
+| **G12** | Canlı Demo uygulaması (`demo/app.py`) + 12 slaytlık Marp sunumu (`slides/presentation.md`) | `ihsanyagiz` + Ekip | `ozellik/g12-demo-sunum` | `G09` | `[x]` |
+
+## 3.5. Teslim Öncesi Son Ekip Görevleri (Overleaf & Savunma)
+Kod, 5-seed Colab deneyleri, grafikler, LNCS makale taslağı, canlı demo ve sunum slaytları `main` dalında tamamlandı. Teslim ve sunum öncesi son paylaşım:
+- **`ihsanyagiz`:** Overleaf projesini açıp `aytugonan@gmail.com` ile düzenleme yetkisiyle paylaşmak, 8–11 sayfa PDF kontrolü, **Slayt 1–4 + Canlı Demo (`python demo/app.py`)**.
+- **`kişi1`:** Overleaf'te kendi adını/kurumunu ekleyip Sec. 4–5 (Experimental Setup & Main Results) son okumasını yapmak, **Slayt 5–8** sunumu.
+- **`kişi2`:** Overleaf'te Sec. 1–2 & `refs.bib` son okumasını yapmak, **Slayt 9–12** sunumu ve slayt görsel son rötuşu.
 
 ## 4. Ekip İçi Git ve Çakışma Önleme Kuralları
 1. **`main` dalına doğrudan commit atma.** Her görev kendi dalında (`ozellik/gXX-...` veya `duzeltme/...`) geliştirilir.

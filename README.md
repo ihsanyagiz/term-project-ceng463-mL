@@ -49,4 +49,17 @@ pytest
 ```
 
 ### Google Colab T4 GPU (Full Feature Extraction & Experiments)
-Open [`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb) in Google Colab with a **T4 GPU** runtime and run all cells. It extracts CLIP ViT-B/16 and SigLIP ViT-B/16 features for EuroSAT, DTD, and Flowers102, runs all 6 adaptation methods across 1/4/16 shots × 3 seeds + ablations, and archives `results/` to Google Drive / browser download.
+Open [`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb) in Google Colab with a **T4 GPU** runtime and run all cells. It extracts CLIP ViT-B/16 and SigLIP ViT-B/16 features for EuroSAT, DTD, and Flowers102, runs all 6 adaptation methods across 1/4/16 shots × 5 seeds + 4 ablations (following the frozen [`PROTOCOL.md`](PROTOCOL.md)), and archives `results/` to Google Drive / browser download.
+
+### Regenerate Figures & LaTeX Tables
+```bash
+python scripts/generate_plots.py --results-dir results --output-dir paper/figures --tables-dir paper/tables
+```
+
+### Live Demo & Presentation
+```bash
+python demo/app.py --port 7860
+# Opens interactive local demo at http://127.0.0.1:7860
+```
+- **Presentation slides:** [`slides/presentation.md`](slides/presentation.md) (12 Marp slides with speaker notes).
+- **Research paper (Springer LNCS, 8–11 pages):** Upload `paper/main.tex`, `paper/refs.bib`, `paper/figures/`, and `paper/tables/` into the official Overleaf LNCS template and share with `aytugonan@gmail.com`.
