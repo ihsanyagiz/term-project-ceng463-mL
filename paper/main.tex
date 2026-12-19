@@ -20,6 +20,14 @@
 \renewcommand\UrlFont{\color{blue}\rmfamily}
 
 \newcommand{\pp}{\,pp}
+% float placement tuned for the 10--11 page budget
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\setlength{\emergencystretch}{1.5em}
 
 \begin{document}
 
@@ -38,17 +46,13 @@
 
 % ---------------------------------------------------------------------
 \begin{abstract}
-Vision--language models such as CLIP and SigLIP classify images zero-shot,
-but their accuracy drops on domains far from web imagery, and most few-shot
-adaptation methods have been designed and tuned for CLIP only. ProLIP
-recently showed that fine-tuning only the visual embedding projector,
+ProLIP showed that fine-tuning only the visual projector of CLIP,
 regularised towards its pre-trained value, is a strong few-shot baseline. We
-ask whether this advantage holds under a strictly leakage-free protocol and
-whether it transfers to SigLIP, whose projector is the output layer of an
-attention-pooling MLP rather than a single linear map. On cached features of
-CLIP ViT-B/16 and SigLIP ViT-B/16 we compare zero-shot prompting, linear
-probing, Tip-Adapter, Tip-Adapter-F, CLIP-Adapter and ProLIP on EuroSAT, DTD
-and Flowers102 with 1, 4 and 16 shots and five seeds, selecting every
+ask whether this holds under a leakage-free protocol and transfers to
+SigLIP, whose projector is the output layer of an attention-pooling MLP. On
+cached CLIP and SigLIP ViT-B/16 features we compare zero-shot prompting,
+linear probing, Tip-Adapter(-F), CLIP-Adapter and ProLIP on EuroSAT, DTD and
+Flowers102 with 1, 4 and 16 shots and five seeds, selecting every
 hyperparameter on validation data only. On CLIP, ProLIP attains the best
 average accuracy (77.0\%) and ranks first in seven of nine cells, yet it is
 significantly better than CLIP-Adapter on all seeds in only two cells. On
@@ -71,137 +75,85 @@ Vision--language models (VLMs) such as CLIP~\cite{radford2021clip} and
 ALIGN~\cite{jia2021align} learn aligned image and text embeddings from
 web-scale image--text pairs, so that a classifier for any label set is
 obtained by embedding class descriptions. SigLIP~\cite{zhai2023siglip}
-replaced the softmax contrastive loss with a pairwise sigmoid loss, and open
-models~\cite{schuhmann2022laion5b,cherti2023openclip} made such backbones
-reproducible. All use Vision Transformer
-encoders~\cite{dosovitskiy2021vit} followed by a projection into the shared
-space. Zero-shot accuracy, however, degrades on domains far from web imagery,
-such as satellite images or textures~\cite{radford2021clip}.
-With a few labelled images per class, one can use prompt
-learning~\cite{zhou2022coop,zhou2022cocoop,khattak2023maple,jia2022vpt},
-feature adapters and training-free cache
-models~\cite{gao2024clipadapter,zhang2022tipadapter,zhu2023ape}, classifier
-residuals~\cite{yu2023taskres} or linear
-probes~\cite{lin2023crossmodal,silvarodriguez2024clap}. Recently,
-ProLIP~\cite{fahes2024prolip} showed that fine-tuning only the existing visual
-projection matrix $W$, regularised by $\lambda\lVert W-W_0\rVert_F^2$ towards
-its pre-trained value $W_0$, is a simple and strong alternative.
+replaced the softmax contrastive loss with a pairwise sigmoid loss. Zero-shot
+accuracy, however, degrades on domains far from web imagery, such as
+satellite images or textures~\cite{radford2021clip}. With a few labelled
+images per class, one can learn prompts, adapters, caches or linear probes
+(Section~\ref{sec:related}). Recently, ProLIP~\cite{fahes2024prolip} showed
+that fine-tuning only the existing visual projection matrix $W$, regularised
+by $\lambda\lVert W-W_0\rVert_F^2$ towards its pre-trained value $W_0$, is a
+simple and strong alternative.
 
-These comparisons are hard to interpret. First, protocols differ, and
-Silva-Rodr\'iguez et al.~\cite{silvarodriguez2024clap} show that many methods
-rely on hyperparameters selected with far more labels than the few-shot
-budget. Second, nearly all methods were designed for CLIP, whose visual
-projector is a single linear map. In SigLIP the embedding is produced by a
-multi-head attention-pooling (MAP) block whose last layer is the second
-linear layer of an MLP, added to a residual stream; whether projector tuning
-remains competitive for such a layer has, to our knowledge, not been
-examined. Third, the isolated effect of the proximity term and the
+These comparisons are hard to interpret. First, many methods rely on
+hyperparameters selected with far more labels than the few-shot
+budget~\cite{silvarodriguez2024clap}. Second, nearly all were designed for
+CLIP, whose visual projector is a single linear map, whereas SigLIP's
+embedding comes from a multi-head attention-pooling (MAP) block whose last
+layer is the second linear layer of an MLP, added to a residual stream;
+whether projector tuning remains competitive there has, to our knowledge,
+not been examined. Third, the isolated effect of the proximity term and the
 statistical reliability of small differences are rarely reported.
 
-We therefore compare six adaptation methods on CLIP ViT-B/16 and SigLIP
-ViT-B/16 and three datasets with different domain shift:
-EuroSAT~\cite{helber2019eurosat}, DTD~\cite{cimpoi2014dtd} and
-Flowers102~\cite{nilsback2008flowers}. All methods share cached features,
-few-shot splits ($K\in\{1,4,16\}$, five seeds) and validation-only model
-selection under a protocol frozen before any test result was inspected. Our
-contributions are:
-\begin{itemize}
-  \item a unified, leakage-free, feature-cached protocol in which all methods
-        share splits, seeds, classification head and validation-only
-        selection, with pre-registered McNemar, Holm and Wilcoxon tests;
-  \item evidence that ProLIP's advantage on CLIP is real but modest: it ranks
-        first in seven of nine cells, but its advantage over CLIP-Adapter is
-        significant on all seeds in only two cells;
-  \item a backbone-transfer analysis showing that the advantage does not
-        carry over to SigLIP, where CLIP-Adapter and, at 16 shots, the linear
-        probe are stronger;
-  \item a diagnostic ablation of $\lambda$ showing that the regulariser
-        explains only part of the SigLIP gap, with testable hypotheses for the
-        rest.
-\end{itemize}
-Section~\ref{sec:related} reviews related work, Section~\ref{sec:method}
-describes the methods, Section~\ref{sec:setup} the setup,
-Section~\ref{sec:results} the results, and Section~\ref{sec:conclusion}
-concludes.
+We therefore compare six methods on CLIP and SigLIP ViT-B/16 and three
+datasets with different domain shift (EuroSAT~\cite{helber2019eurosat},
+DTD~\cite{cimpoi2014dtd}, Flowers102~\cite{nilsback2008flowers}). Our
+contributions are: (i)~a leakage-free, feature-cached protocol with shared
+splits and pre-registered McNemar, Holm and Wilcoxon tests; (ii)~evidence
+that ProLIP's advantage on CLIP is real but modest (first in seven of nine
+cells, but significantly better than CLIP-Adapter on all seeds in only two);
+(iii)~a backbone-transfer analysis showing that it does not carry over to
+SigLIP; and (iv)~a diagnostic $\lambda$ ablation showing that the
+regulariser explains only part of the SigLIP gap.
 
 % =====================================================================
 \section{Related Work}
 \label{sec:related}
 
-\subsubsection{Vision--language pre-training.}
-CLIP~\cite{radford2021clip} and ALIGN~\cite{jia2021align} showed that
-contrastive learning on noisy image--text pairs yields transferable
-representations; both project the encoder outputs, e.g.\ of a
-ViT~\cite{dosovitskiy2021vit}, into a shared space.
-SigLIP~\cite{zhai2023siglip} uses an independent sigmoid loss per pair,
-decoupling the objective from the batch, and adds a learnable logit bias.
-OpenCLIP~\cite{cherti2023openclip} and LAION-5B~\cite{schuhmann2022laion5b}
-provide open implementations and data; we use OpenCLIP for both backbones.
-
-\subsubsection{Prompt learning.}
-CoOp~\cite{zhou2022coop} learns continuous prompt context and introduced the
-11-dataset few-shot benchmark; CoCoOp~\cite{zhou2022cocoop} conditions
-prompts on the image, MaPLe~\cite{khattak2023maple} prompts both branches and
-VPT~\cite{jia2022vpt} inserts tokens into a frozen ViT. All back-propagate
-through an encoder, which precludes training on cached features, so we focus
-on methods operating on frozen embeddings.
-
-\subsubsection{Adapters and caches.}
-CLIP-Adapter~\cite{gao2024clipadapter} blends a residual bottleneck MLP with
-the original feature. Tip-Adapter~\cite{zhang2022tipadapter} builds a
-training-free key--value cache from the few-shot features, optionally
-fine-tuning the keys (Tip-Adapter-F); APE~\cite{zhu2023ape} refines the cache
-by channel selection and TaskRes~\cite{yu2023taskres} learns a residual on the
-text classifier. These methods are efficient but add sensitive
-hyperparameters such as residual ratios and cache weights.
-
-\subsubsection{Linear probing and projector tuning.}
-CLIP~\cite{radford2021clip} observed that few-shot linear probes can fall
-below zero-shot accuracy. Lin et al.~\cite{lin2023crossmodal} add text
-embeddings as training samples, and CLAP~\cite{silvarodriguez2024clap}
-anchors the probe to the zero-shot prototypes and advocates realistic model
-selection. LP-FT~\cite{kumar2022lpft} shows that full fine-tuning distorts
-pre-trained features and WiSE-FT~\cite{wortsman2022wiseft} interpolates
-zero-shot and fine-tuned weights. ProLIP~\cite{fahes2024prolip} brings the
-idea of staying close to the pre-trained solution to the few-shot regime by
-tuning only the visual projector with a Frobenius proximity penalty.
-
-\subsubsection{Research gap.}
-As Table~\ref{tab:literature} shows, nearly all methods were developed for
-CLIP on one benchmark suite with differing selection
-practices~\cite{silvarodriguez2024clap}. Their behaviour on a sigmoid-trained
+CLIP~\cite{radford2021clip} and ALIGN~\cite{jia2021align} learn transferable
+representations by contrastive learning on noisy image--text pairs and
+project ViT~\cite{dosovitskiy2021vit} outputs into a shared space;
+SigLIP~\cite{zhai2023siglip} uses an independent sigmoid loss per pair with a
+learnable logit bias. We use OpenCLIP~\cite{cherti2023openclip}, trained on
+open data such as LAION-5B~\cite{schuhmann2022laion5b}, for both backbones. Prompt learning (CoOp~\cite{zhou2022coop}, which introduced the 11-dataset
+benchmark, CoCoOp~\cite{zhou2022cocoop}, MaPLe~\cite{khattak2023maple},
+VPT~\cite{jia2022vpt}) back-propagates through an encoder, which precludes
+training on cached features, so we focus on methods acting on frozen
+embeddings. CLIP-Adapter~\cite{gao2024clipadapter} blends a residual
+bottleneck MLP with the feature; Tip-Adapter~\cite{zhang2022tipadapter}
+builds a training-free key--value cache whose keys can be fine-tuned
+(Tip-Adapter-F); APE~\cite{zhu2023ape} refines the cache by channel selection
+and TaskRes~\cite{yu2023taskres} learns a residual on the text classifier.
+Few-shot linear probes can fall below zero-shot~\cite{radford2021clip};
+Lin et al.~\cite{lin2023crossmodal} add text embeddings as samples and
+CLAP~\cite{silvarodriguez2024clap} anchors the probe to the zero-shot
+prototypes and advocates realistic model selection. LP-FT~\cite{kumar2022lpft}
+and WiSE-FT~\cite{wortsman2022wiseft} show the value of staying close to the
+pre-trained solution, which ProLIP~\cite{fahes2024prolip} brings to the
+few-shot regime by tuning only the visual projector with a Frobenius
+proximity penalty. As Table~\ref{tab:literature} shows, nearly all methods were developed for
+CLIP with differing selection practices. Their behaviour on a sigmoid-trained
 backbone with an MLP head, the isolated role of ProLIP's proximity term and
-the statistical reliability of the resulting rankings have not been studied
-under a single leakage-free protocol.
+the statistical reliability of the rankings have not been studied under a
+single leakage-free protocol.
 
 \begin{table}[t]
 \centering
-\caption{Comparative overview of few-shot adaptation approaches for vision--language models.
-``11-DS'' denotes the 11-dataset few-shot benchmark introduced with CoOp~\cite{zhou2022coop}.}
+\caption{Overview of representative few-shot adaptation approaches.
+``11-DS'': the 11-dataset benchmark introduced with CoOp.}
 \label{tab:literature}
 \scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.5cm}
-                >{\raggedright\arraybackslash}p{2.2cm}
-                >{\raggedright\arraybackslash}p{1.65cm}
-                >{\raggedright\arraybackslash}p{1.2cm}
-                >{\raggedright\arraybackslash}p{2.25cm}
-                >{\raggedright\arraybackslash}p{2.2cm}@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lllll@{}}
 \toprule
-Study & Methodology & Adaptation target & Datasets & Main contribution & Limitation \\
+Study & Adapted part & Datasets & Contribution & Limitation \\
 \midrule
-CLIP~\cite{radford2021clip} & Contrastive image--text pre-training & None / linear probe & Broad suite & Transferable zero-shot classifiers & Weak on specialised domains \\
-SigLIP~\cite{zhai2023siglip} & Pairwise sigmoid loss & None (pre-training) & Web-scale data & Loss decoupled from batch size & Few-shot transfer less studied \\
-CoOp~\cite{zhou2022coop} & Learnable text context & Text prompt & 11-DS & Prompt learning for CLIP & Poor novel-class generalisation \\
-MaPLe~\cite{khattak2023maple} & Coupled vision--language prompts & Multi-modal prompts & 11-DS & Cross-modal prompt alignment & Gradients through both encoders \\
-CLIP-Adapter~\cite{gao2024clipadapter} & Residual bottleneck MLP & Feature adapter & 11-DS & Lightweight feature adapter & Sensitive residual ratio \\
-Tip-Adapter~\cite{zhang2022tipadapter} & Few-shot key--value cache & Cache (keys in -F) & 11-DS & Training-free adaptation & Cache grows with $K\times C$ \\
-TaskRes~\cite{yu2023taskres} & Residual on text classifier & Classifier weights & 11-DS & Decouples prior and task knowledge & Visual features unchanged \\
-APE~\cite{zhu2023ape} & Channel selection + cache & Feature channels & 11-DS & Efficient prior refinement & Extra design choices \\
-Cross-modal LP~\cite{lin2023crossmodal} & Text embeddings as samples & Linear head & 11-DS & Strong cross-modal baseline & Linear head only \\
-LP-FT~\cite{kumar2022lpft} & Linear probe, then fine-tune & Head, then backbone & ID/OOD suites & Explains feature distortion & Memory-intensive \\
-CLAP~\cite{silvarodriguez2024clap} & Constrained linear probe & Linear head & 11-DS + shifts & Realistic model selection & Projector not adapted \\
-ProLIP~\cite{fahes2024prolip} & Regularised projector tuning & Visual projector $W$ & 11-DS + others & Simple strong baseline & Studied mainly on CLIP \\
+CLIP~\cite{radford2021clip} & None / linear probe & Broad suite & Zero-shot transfer & Weak on special domains \\
+SigLIP~\cite{zhai2023siglip} & None (pre-training) & Web-scale & Sigmoid pair loss & Few-shot use less studied \\
+CoOp~\cite{zhou2022coop} & Text prompt & 11-DS & Prompt learning & Gradients via encoder \\
+CLIP-Adapter~\cite{gao2024clipadapter} & Residual MLP & 11-DS & Light adapter & Sensitive residual ratio \\
+Tip-Adapter~\cite{zhang2022tipadapter} & Key--value cache & 11-DS & Training-free & Cache grows with $K\times C$ \\
+CLAP~\cite{silvarodriguez2024clap} & Constrained probe & 11-DS, shifts & Realistic selection & Projector not adapted \\
+ProLIP~\cite{fahes2024prolip} & Visual projector $W$ & 11-DS, others & Strong baseline & Studied mainly on CLIP \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -227,31 +179,27 @@ For CLIP ViT-B/16, $W_0\in\mathbb{R}^{768\times512}$ is the linear projection.
 For SigLIP ViT-B/16, $W_0\in\mathbb{R}^{3072\times768}$ and $b_0$ form the
 second layer (\texttt{fc2}) of the MLP in the MAP head, $h$ is that MLP's
 3072-dimensional hidden activation and $r$ the residual stream of the pooled
-token. Class prototypes $T=[t_1;\dots;t_C]$ are the averaged normalised text
-embeddings of a dataset-specific prompt ensemble. All methods use the
-backbone's own head
+token. Class prototypes $T=[t_1;\dots;t_C]$ are averaged normalised text embeddings
+of a prompt ensemble. All methods use the backbone's own head
 \begin{equation}
 \label{eq:head}
 \ell_c(z) = s\,\frac{z\,t_c^{\top}}{\lVert z\rVert\,\lVert t_c\rVert} + b_s,
 \qquad \hat{y} = \arg\max_{c}\ell_c(z),
 \end{equation}
 with the pre-trained temperature $s$ (about 100 for CLIP and 110 for SigLIP)
-and SigLIP's pre-trained scalar bias $b_s$ ($b_s=0$ for CLIP). The goal is to
-learn from $\mathcal{S}_{\mathrm{tr}}$, with hyperparameters chosen on
-$\mathcal{S}_{\mathrm{val}}$ only, a classifier maximising top-1 accuracy on a
-fixed unseen test set. We assume a frozen backbone and uniformly sampled
-few-shot images, and the test set is never used for any decision.
+and SigLIP's pre-trained scalar bias $b_s$ ($b_s=0$ for CLIP). Hyperparameters
+are chosen on $\mathcal{S}_{\mathrm{val}}$ only; the fixed test set is never
+used for any decision.
 
-\subsection{Overall Framework}
-In the pipeline of Fig.~\ref{fig:framework}, every image passes once through
-the frozen tower and $h$, $z$, $r$ are cached with $T$, $W_0$, $b_0$, $s$,
-$b_s$. Per seed, six heads are fitted on the cache, tuned on
-$\mathcal{S}_{\mathrm{val}}$ and evaluated once on the test set. Five methods
-act on $z$; ProLIP acts on $h$ through a trainable copy of the projector.
+In the pipeline of Fig.~\ref{fig:framework}, $h$, $z$, $r$ are cached once
+with $T$, $W_0$, $b_0$, $s$, $b_s$; per seed, six heads are fitted on the
+cache, tuned on $\mathcal{S}_{\mathrm{val}}$ and evaluated once on the test
+set. Five methods act on $z$; ProLIP acts on $h$ through a trainable copy of
+the projector.
 
 \begin{figure}[t]
 \centering
-\resizebox{\textwidth}{!}{%
+\resizebox{0.76\textwidth}{!}{%
 \begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.6mm]},
   box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=7mm},
   fz/.style={box, fill=black!8},
@@ -289,9 +237,8 @@ act on $z$; ProLIP acts on $h$ through a trainable copy of the projector.
 \draw[->] (sel) -- (ev);
 \end{tikzpicture}}
 \caption{Evaluation framework. Grey: frozen or training-free; orange:
-trainable; blue: data and protocol stages. Features are extracted once, and
-all six methods share the cache, splits, head (Eq.~\ref{eq:head}) and
-validation-only model selection.}
+trainable; blue: data and protocol. All methods share the cache, splits,
+head (Eq.~\ref{eq:head}) and validation-only selection.}
 \label{fig:framework}
 \end{figure}
 
@@ -305,10 +252,9 @@ $\ell(z)+\alpha\exp\!\big(-\beta(1-\hat zF^{\top})\big)L$ with
 $\hat z=z/\lVert z\rVert$; \textbf{Tip-Adapter-F} also fine-tunes $F$.
 \textbf{CLIP-Adapter} blends a bias-free bottleneck MLP
 $A(u)=\mathrm{ReLU}(\mathrm{ReLU}(uW_1)W_2)$ (reduction 4) with the feature,
-$z'=\rho A(\hat z)+(1-\rho)\hat z$, and re-normalises $z'$. Unlike the
-original design, $z$ is L2-normalised \emph{before} the adapter, because CLIP
-and SigLIP embeddings have very different norms and normalisation lets one
-grid serve both backbones; $\rho=0$ reduces exactly to zero-shot.
+$z'=\rho A(\hat z)+(1-\rho)\hat z$, and re-normalises $z'$; unlike the
+original, $z$ is L2-normalised \emph{before} the adapter so that one grid
+serves both backbones, whose embedding norms differ greatly.
 
 \textbf{ProLIP} initialises a trainable copy of the projector at $W=W_0$ (and
 $b=b_0$ for SigLIP), keeps $T$, $s$, $b_s$ and $r$ fixed, and minimises
@@ -319,123 +265,96 @@ $b=b_0$ for SigLIP), keeps $T$, $s$, $b_s$ and $r$ fixed, and minimises
 +\lambda\big(\lVert W-W_0\rVert_F^2+\lVert b-b_0\rVert_2^2\big),
 \end{equation}
 where $z_i$ follows Eq.~(\ref{eq:proj}) with $(W,b)$ in place of
-$(W_0,b_0)$ (no bias term for CLIP). The per-element gradient of the penalty,
-$2\lambda(w-w_0)$, does not depend on the number of parameters. Since the
-softmax is shift-invariant, $b_s$ has no influence on Eq.~(\ref{eq:prolip}):
-the sigmoid-calibrated SigLIP head is adapted with softmax cross-entropy.
-ProLIP trains 393,216 parameters on CLIP and 2,360,064 on SigLIP. It is
-optimised with full-batch AdamW for 300 epochs with a cosine schedule and
-weight decay 0 (weight decay would pull $W$ towards $0$ rather than $W_0$), as
-summarised in Algorithm~1; every baseline uses the same outer loop with its
-own grid.
+$(W_0,b_0)$ (no bias term for CLIP). The per-element penalty gradient
+$2\lambda(w-w_0)$ does not depend on the number of parameters; as the softmax
+is shift-invariant, $b_s$ has no influence on Eq.~(\ref{eq:prolip}). ProLIP
+is optimised with full-batch AdamW for 300 epochs with a cosine schedule and
+weight decay 0 (weight decay would pull $W$ towards $0$ rather than $W_0$).
+For each (backbone, dataset, $K$, seed), every $(\lambda,\eta)$ pair of the
+grid is trained from $W_0$, the configuration with the highest
+$\mathcal{S}_{\mathrm{val}}$ accuracy is kept (first in grid order on ties,
+with $\lambda$ as the outer loop), and the test set is touched once; every
+baseline uses the same loop with its own grid.
 
-\begin{center}
-\fbox{\begin{minipage}{0.95\linewidth}
-\small
-\textbf{Algorithm 1.} ProLIP with validation-only selection for one
-(backbone, dataset, $K$, seed).\\[2pt]
-\textbf{Input:} cached $(h,r,y)$ of $\mathcal{S}_{\mathrm{tr}}$ and
-$\mathcal{S}_{\mathrm{val}}$; $W_0,b_0,T,s,b_s$; grids
-$\Lambda=\{0.01,0.1,1,10,50\}$, $\mathcal{H}=\{10^{-4},5\cdot10^{-4},10^{-3}\}$.\\[2pt]
-\begin{tabular}{@{}r@{\;\;}p{0.9\linewidth}@{}}
-1: & $a^{\star}\leftarrow -\infty$\\
-2: & \textbf{for} $\lambda\in\Lambda$ \textbf{do} \textbf{for} $\eta\in\mathcal{H}$ \textbf{do} \hfill (grid order)\\
-3: & \quad $W\leftarrow W_0$, $b\leftarrow b_0$; AdamW with learning rate $\eta$ and cosine schedule\\
-4: & \quad \textbf{repeat} 300 times: one full-batch gradient step on $\mathcal{J}(W,b)$, Eq.~(\ref{eq:prolip})\\
-5: & \quad $a\leftarrow$ accuracy of Eq.~(\ref{eq:head}) on $\mathcal{S}_{\mathrm{val}}$ with $z=z(h;W,b)$\\
-6: & \quad \textbf{if} $a>a^{\star}$ \textbf{then} $a^{\star}\leftarrow a$, $(W^{\star},b^{\star})\leftarrow(W,b)$\\
-7: & \textbf{return} test predictions with $(W^{\star},b^{\star})$ \hfill (test set touched once)\\
-\end{tabular}
-\end{minipage}}
-\end{center}
-
-\subsection{Methodological Justification}
-\emph{Feature caching} makes all methods see bit-identical features, so
-differences stem from the adaptation rule alone. \emph{A shared head} with
-the backbone's real temperature and bias gives every method the same starting
-point. \emph{Validation-only selection} with at most as many validation as
+Caching and a shared head make differences stem from the adaptation rule
+alone, and validation-only selection with at most as many validation as
 training images keeps the label budget realistic~\cite{silvarodriguez2024clap}.
-The \emph{proximity penalty} encodes the assumption that $W_0$ is a good
-prior, which the $\lambda$ ablation tests, and \emph{five seeds with paired
-tests} separate sampling variance from test-set variance.
 
 % =====================================================================
 \section{Experimental Setup}
 \label{sec:setup}
 
-\subsubsection{Research questions.}
-\textbf{RQ1:} How do the six methods rank on CLIP across shots and domains?
-\textbf{RQ2:} Does the ranking transfer to SigLIP? \textbf{RQ3:} How much does
-ProLIP's proximity term contribute? \textbf{RQ4:} How sensitive are the
-methods to $\lambda$, $\rho$ and $(\alpha,\beta)$? \textbf{RQ5:} Which
-differences are statistically reliable, and at what computational cost?
+We address five research questions: (RQ1) How do the methods rank on CLIP? (RQ2) Does the ranking transfer to
+SigLIP? (RQ3) What does ProLIP's proximity term contribute? (RQ4) How
+sensitive are the methods to $\lambda$, $\rho$, $(\alpha,\beta)$? (RQ5) Which
+differences are statistically reliable, and at what cost?
 
 \subsubsection{Datasets.}
-The three public research datasets (Table~\ref{tab:datasets}) are loaded
-with \texttt{torchvision}. EuroSAT~\cite{helber2019eurosat} (Sentinel-2 RGB
-patches) has no official split, so we draw one stratified 30\% hold-out test
-set with seed 0 for all experiments; DTD~\cite{cimpoi2014dtd} (balanced) and
-Flowers102~\cite{nilsback2008flowers} (imbalanced) use their official test
-splits. Training and validation images are disjoint and drawn per class from
-the non-test pool; preprocessing is each backbone's OpenCLIP evaluation
-transform without augmentation.
+All three public datasets are loaded with torchvision.
+EuroSAT~\cite{helber2019eurosat} (Sentinel-2 satellite land use, strong
+shift; 10 classes, 27,000 images) has no official split, so we draw one
+stratified 30\% hold-out test set (8,100 images) with seed~0 for all
+experiments. DTD~\cite{cimpoi2014dtd} (textures, moderate shift; 47 balanced
+classes, 5,640 images) uses official partition~1 (1,880 test images), and
+Flowers102~\cite{nilsback2008flowers} (web-like flower species, low shift;
+102 imbalanced classes, 8,189 images) its official split (6,149 test
+images). Per seed, the $K\cdot C$ training and $\min(K,4)\cdot C$ validation
+images are drawn from the non-test pool; preprocessing is each backbone's
+OpenCLIP evaluation transform without augmentation.
 
-\begin{table}[t]
+\subsubsection{Grids, metrics and implementation.}
+All methods are tuned on $\mathcal{S}_{\mathrm{val}}$ with grids of
+comparable size. The linear probe uses $C_{\mathrm{reg}}\in\{10^{-3},\dots,
+10^{3}\}$ (7~values); Tip-Adapter and Tip-Adapter-F use
+$\alpha\in\{0.1,0.5,1,3,10,30\}$ and $\beta\in\{0.5,1,2,3,5.5,7,10\}$, with
+key fine-tuning for 20 epochs (learning rate $10^{-3}$, batch 256);
+CLIP-Adapter uses $\rho\in\{0.2,0.4,0.6,0.8\}$ and learning rate
+$\in\{10^{-3},10^{-4}\}$ (50~epochs, batch 32); ProLIP uses
+$\lambda\in\{0.01,0.1,1,10,50\}$ and $\eta\in\{10^{-4},5\cdot10^{-4},10^{-3}\}$.
+The primary metric is top-1 test accuracy (macro-F1 is also recorded). Local
+development and unit tests use the pinned requirements file (Python~3.11,
+PyTorch~2.6.0, OpenCLIP~4.3.0, scikit-learn~1.9.1, SciPy~1.17.1); all
+reported experiments ran on a Google Colab NVIDIA T4 GPU (16\,GB, CUDA) with
+Colab's preinstalled PyTorch~2.14.1/torchvision~0.29.1, OpenCLIP~4.3.0
+and scikit-learn~1.10.0. The backbones are the OpenCLIP models
+\texttt{ViT-B-16} with \texttt{openai} weights and QuickGELU, and
+\texttt{ViT-B-16-SigLIP} with \texttt{webli} weights.
+With seeds 42, 123, 456, 789 and 1024, each method is run
+$2\times3\times3\times5=90$ times. Every output row stores the git commit of
+the producing code (93a9534); code, configurations, predictions and results
+are released in the project repository.
+
+\input{tables/tab_main_compact}
+
+\begin{figure}[t]
 \centering
-\caption{Datasets. ``Pool'' is the number of images available to the loader;
-the test set is fixed across all seeds and shots. Per seed, $K\cdot C$ training
-and $\min(K,4)\cdot C$ validation images are drawn from the non-test pool.}
-\label{tab:datasets}
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lllrrrl@{}}
-\toprule
-Dataset & Domain & Domain shift & Classes & Pool & Test & Test split \\
-\midrule
-EuroSAT~\cite{helber2019eurosat} & Satellite land use & Strong & 10 & 27,000 & 8,100 & 30\% hold-out (seed 0) \\
-DTD~\cite{cimpoi2014dtd} & Textures & Moderate & 47 & 5,640 & 1,880 & Official, partition 1 \\
-Flowers102~\cite{nilsback2008flowers} & Flower species & Low (web-like) & 102 & 8,189 & 6,149 & Official \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsubsection{Baselines and grids.}
-All methods receive the same features, splits and head, and are tuned on
-$\mathcal{S}_{\mathrm{val}}$ with grids of comparable size: linear probe
-$C_{\mathrm{reg}}\in\{10^{-3},\dots,10^{3}\}$ (7 values); Tip-Adapter(-F)
-$\alpha\in\{0.1,0.5,1,3,10,30\}$, $\beta\in\{0.5,1,2,3,5.5,7,10\}$, with key
-fine-tuning for 20 epochs (learning rate $10^{-3}$, batch 256); CLIP-Adapter
-$\rho\in\{0.2,0.4,0.6,0.8\}$, learning rate $\in\{10^{-3},10^{-4}\}$, 50
-epochs, batch 32; ProLIP as in Algorithm~1. Ties are broken by grid order.
-
-\subsubsection{Metrics and implementation.}
-The primary metric is top-1 test accuracy; macro-F1 is also recorded
-because Flowers102 is imbalanced. Efficiency is measured by trainable
-parameters, training time of the selected configuration, time of the full
-validation sweep and inference time per sample on cached features. Local development and unit tests use the pinned \texttt{requirements.txt}
-environment (Python~3.11, PyTorch~2.6.0, OpenCLIP~4.3.0, scikit-learn~1.9.1,
-SciPy~1.17.1); all reported experiments ran on a Google Colab NVIDIA T4 GPU
-(16\,GB, CUDA) with Colab's preinstalled PyTorch~2.14.1/torchvision~0.29.1,
-OpenCLIP~4.3.0 (\texttt{ViT-B-16}/\texttt{openai} with QuickGELU and
-\texttt{ViT-B-16-SigLIP}/\texttt{webli}) and scikit-learn~1.10.0. With seeds
-42, 123, 456, 789 and 1024, each method is run $2\times3\times3\times5=90$
-times. Every output row stores the git commit of the producing code
-(93a9534); code, configurations, predictions and results are released in the
-project repository.
+\begin{minipage}[t]{0.495\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_shot_scaling.pdf}
+\caption{Top-1 accuracy vs.\ shots per class (mean $\pm$ std over 5 seeds);
+top: CLIP, bottom: SigLIP. Dashed: zero-shot.}
+\label{fig:shot_scaling}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.475\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_prolip_lambda.pdf}
+\caption{Diagnostic ProLIP $\lambda$ ablation at $K=16$, fixed learning rate
+$10^{-4}$ (mean $\pm$ std over 5 seeds). Top: test accuracy; bottom:
+$\lVert W-W_0\rVert_F$; $\lambda=0$ left of the dotted line.}
+\label{fig:prolip_lambda}
+\end{minipage}
+\end{figure}
 
 \subsubsection{Protocol and statistics.}
-The protocol was frozen in writing before any test result was inspected,
-and the test indices never change. We report mean $\pm$ sample standard
-deviation over five seeds; 95\% Student-$t$ confidence intervals are provided
-in the repository (\texttt{tables/tab\_ci95\_appendix.tex}). Three tests were
-pre-registered. (1) Per seed, ProLIP is compared with each baseline on the
-same test set with McNemar's test (exact binomial below 25 discordant pairs,
-else $\chi^2$ with continuity correction), Holm-corrected over the five
-comparisons. (2) A cell difference is significant only if the Holm-adjusted
-$p<0.05$ on \emph{all five} seeds, and ``better'' also requires the same
-direction on every seed. (3) Seed-mean accuracies are paired over the 18
-configurations with a two-sided Wilcoxon signed-rank test, Holm-corrected
-over the five baselines.
+The protocol was frozen in writing before any test result was inspected;
+the test indices never change. Three tests were pre-registered: (1) per seed,
+McNemar's test of ProLIP against each baseline (exact binomial below 25
+discordant pairs, else $\chi^2$ with continuity correction), Holm-corrected
+over the five comparisons; (2) the \emph{all-seeds rule}: a cell difference
+is significant only if the Holm-adjusted $p<0.05$ on all five seeds in the
+same direction; (3) a two-sided Wilcoxon signed-rank test on seed-mean
+accuracies paired over the 18 configurations, Holm-corrected over the five
+baselines.
 
 % =====================================================================
 \section{Results and Discussion}
@@ -443,18 +362,8 @@ over the five baselines.
 
 \subsection{Main Results (RQ1, RQ2)}
 \label{sec:main_results}
-Table~\ref{tab:main_results} reports top-1 accuracy and
+Table~\ref{tab:main_results} reports mean top-1 accuracy and
 Fig.~\ref{fig:shot_scaling} its scaling with $K$.
-
-\input{tables/tab_main_results}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.82\textwidth]{figures/fig_shot_scaling.pdf}
-\caption{Top-1 accuracy versus shots per class (mean $\pm$ std over 5 seeds)
-for CLIP ViT-B/16 (top) and SigLIP ViT-B/16 (bottom). Dashed: zero-shot.}
-\label{fig:shot_scaling}
-\end{figure}
 
 \subsubsection{CLIP.}
 ProLIP has the highest average (77.0\%, vs.\ 75.6\% for CLIP-Adapter and
@@ -470,7 +379,7 @@ directions (ProLIP better on three seeds, worse on two), showing how much
 1-shot outcomes depend on the sampled images.
 
 \subsubsection{SigLIP.}
-The ranking changes. CLIP-Adapter has the best average (82.1\%), followed by
+On SigLIP, CLIP-Adapter has the best average (82.1\%), followed by
 ProLIP (80.5\%) and Tip-Adapter-F (79.2\%); ProLIP is first only on DTD
 1-shot (69.4\%). At 16 shots the linear probe is best on EuroSAT (86.8\% vs.\
 83.0\% for ProLIP) and Flowers102 (98.9\% vs.\ 97.7\%). Under the all-seeds
@@ -483,30 +392,20 @@ beats zero-shot in all nine cells and Tip-Adapter on EuroSAT 16-shot and DTD
 First, \emph{methods anchored to the zero-shot classifier dominate at
 $K=1$}: the linear probe, which ignores the prototypes, falls below zero-shot
 on DTD 1-shot (34.9\% vs.\ 44.7\% on CLIP; 43.6\% vs.\ 64.8\% on SigLIP).
-Second, \emph{adaptation helps most under strong shift}: on EuroSAT, where
-zero-shot reaches only 55.3\% (CLIP) and 44.0\% (SigLIP), 16 shots add
-32.1\pp{} and 38.9\pp{} for ProLIP, whereas trained methods saturate on the
-web-like Flowers102. Third, \emph{the prior matters less as $K$ grows}: at
-16 shots the unconstrained linear probe catches up on CLIP and overtakes on
-SigLIP, whose higher zero-shot accuracy on DTD and Flowers102 suggests richer
-features. Tip-Adapter, whose cache is not trained, scales worst with $K$.
+Second, \emph{adaptation helps most under strong shift}: on EuroSAT
+(zero-shot 55.3\% on CLIP, 44.0\% on SigLIP), 16 shots add 32.1\pp{} and
+38.9\pp{} for ProLIP, whereas trained methods saturate on Flowers102. Third,
+\emph{the prior matters less as $K$ grows}: at 16 shots the unconstrained
+linear probe catches up on CLIP and overtakes on SigLIP. Tip-Adapter, whose
+cache is not trained, scales worst with $K$.
 
-\subsection{Ablation of the Proximity Term (RQ3)}
+\subsection{Ablation of the Proximity Term and Sensitivity (RQ3, RQ4)}
 \label{sec:ablation}
-A separate \emph{diagnostic ablation} trains ProLIP with
-$\lambda\in\{0,0.01,0.1,0.5,1,5,10,50,100\}$ ($\lambda=0$: no penalty) at a
-\emph{fixed} learning rate of $10^{-4}$ for all shots and seeds. These
-analytical numbers are not substituted into Table~\ref{tab:main_results};
-Fig.~\ref{fig:prolip_lambda} shows $K=16$.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.74\textwidth]{figures/fig_prolip_lambda.pdf}
-\caption{Diagnostic ProLIP $\lambda$ ablation at $K=16$, fixed learning rate
-$10^{-4}$ (mean $\pm$ std over 5 seeds). Top: test accuracy; bottom:
-$\lVert W-W_0\rVert_F$. $\lambda=0$ is shown left of the dotted line.}
-\label{fig:prolip_lambda}
-\end{figure}
+A separate \emph{diagnostic ablation} trains ProLIP at a fixed learning rate
+of $10^{-4}$ for all shots and seeds with
+$\lambda\in\{0,0.01,0.1,0.5,1,\allowbreak5,10,50,100\}$ ($\lambda=0$: no
+penalty). These analytical numbers are not substituted into
+Table~\ref{tab:main_results}; Fig.~\ref{fig:prolip_lambda} shows $K=16$.
 
 \subsubsection{Validation selects the grid boundary on SigLIP.}
 In the main experiments validation chose the smallest grid value
@@ -522,23 +421,18 @@ beyond the grid's lower boundary.
 As $\lambda$ grows, $\lVert W-W_0\rVert_F$ approaches zero while the final
 training objective rises: on SigLIP DTD 16-shot the shift falls from 7.81
 ($\lambda=0$) to 0.0043 ($\lambda=100$), the loss rises from 0.030 to 1.279,
-and accuracy (64.85\%) returns to zero-shot level (64.79\%). This is the
-expected minimiser of Eq.~(\ref{eq:prolip}) when the penalty dominates, so it
-reflects over-strong regularisation, not stopped optimisation; no run was
+and accuracy (64.85\%) returns to zero-shot level (64.79\%), the expected
+minimiser of Eq.~(\ref{eq:prolip}) when the penalty dominates; no run was
 excluded.
 
 \subsubsection{Removing the penalty closes only part of the SigLIP gap.}
 On SigLIP, $\lambda=0$ improves over $\lambda=0.01$ by 0.63--1.32\pp, yet
 stays below the best baseline of the main table in seven of nine cells (only
-DTD 1- and 4-shot close). On EuroSAT 16-shot $\lambda=0$ reaches 84.41\% vs.\
-86.21\% for CLIP-Adapter (86.76\% for the linear probe); on Flowers102
-16-shot, 98.27\% vs.\ 98.76\%. The penalty explains part of the gap, but
-projector adaptation on the MAP-MLP head remains harder independently of it.
-
-\subsubsection{On CLIP, $\lambda>0$ helps mainly on low-shot EuroSAT.}
-A positive $\lambda$ gives a clear benefit only on the strongly shifted
+DTD 1- and 4-shot close), e.g.\ 84.41\% vs.\ 86.21\% for CLIP-Adapter on
+EuroSAT 16-shot and 98.27\% vs.\ 98.76\% on Flowers102 16-shot. On CLIP, by
+contrast, a positive $\lambda$ helps clearly only on low-shot
 EuroSAT: $\lambda=0.5$ reaches 70.33\% vs.\ 68.88\% for $\lambda=0$ at $K=1$
-(+1.44\pp), and $\lambda=0.1$ 79.89\% vs.\ 78.98\% at $K=4$ (+0.91\pp). In all
+(+1.44\pp), and $\lambda=0.1$ 79.89\% vs.\ 78.98\% at $K=4$ (+0.91\pp); in all
 other CLIP cells, $\lambda=0$ is within 0.22\pp{} of the best $\lambda$.
 
 \subsubsection{Hypotheses for the SigLIP gap.}
@@ -547,28 +441,25 @@ backbones, and at $\lambda=0.01$ on DTD 16-shot the per-element RMS weight
 shift is actually slightly \emph{smaller} for SigLIP
 ($3.78/\sqrt{2.36\times10^6}\approx0.0025$) than for CLIP
 ($1.96/\sqrt{3.93\times10^5}\approx0.0031$); moreover, AdamW normalises
-gradients element-wise. Thus parameter count alone does not explain the gap.
-We highlight two primary architectural and objective hypotheses and one
-secondary optimisation hypothesis: (i) the 3072-dimensional \texttt{fc2}
-input has a different activation scale and lies inside the MAP block, so
-updates of $W$ interact with the fixed residual stream $r$ in
-Eq.~(\ref{eq:proj}); (ii) SigLIP was pre-trained with a sigmoid loss but is
-adapted here with cross-entropy, under which $b_s$ is inactive; and (iii) the
-effective balance between the data-loss gradient and the proximity term under
-AdamW may still differ across backbones, motivating scale-normalised penalties
-in future work.
+gradients element-wise, so parameter count alone does not explain the gap.
+Two primary hypotheses remain: (i) the 3072-dimensional \texttt{fc2} input
+has a different activation scale and lies inside the MAP block, so updates of
+$W$ interact with the fixed residual stream $r$ (Eq.~\ref{eq:proj}); (ii)
+SigLIP was pre-trained with a sigmoid loss but is adapted with
+cross-entropy, under which $b_s$ is inactive. A secondary one is that (iii)
+the balance between data-loss gradient and proximity term under AdamW may
+still differ across backbones.
 
-\subsection{Hyperparameter Sensitivity (RQ4)}
-In separate sweeps at $K\in\{4,16\}$, CLIP-Adapter is robust: for
-$\rho\in[0.2,0.8]$ its accuracy varies by at most 0.9\pp{} on CLIP and
-2.3\pp{} on SigLIP, while $\rho=1$ is always below the best $\rho$.
-Tip-Adapter is far more sensitive: over its $\alpha\times\beta$ grid, CLIP
-EuroSAT 16-shot ranges from 57.9\% to 78.6\% and SigLIP EuroSAT 16-shot from
-45.2\% to 75.1\%. For ProLIP, Fig.~\ref{fig:prolip_lambda} shows that the
-useful $\lambda$ range is backbone-dependent: SigLIP loses accuracy at much
-smaller $\lambda$.
+\subsubsection{Hyperparameter sensitivity (RQ4).}
+In separate sweeps at $K\in\{4,16\}$, CLIP-Adapter is robust (for
+$\rho\in[0.2,0.8]$ accuracy varies by at most 0.9\pp{} on CLIP and 2.3\pp{}
+on SigLIP; $\rho=1$ is always below the best $\rho$), whereas Tip-Adapter's
+$\alpha\times\beta$ grid spans 57.9--78.6\% on CLIP and 45.2--75.1\% on
+SigLIP EuroSAT 16-shot. ProLIP's useful $\lambda$ range is backbone-dependent
+(Fig.~\ref{fig:prolip_lambda}).
 
-\subsection{Statistical Analysis (RQ5)}
+\subsection{Statistical Analysis and Efficiency (RQ5)}
+\label{sec:efficiency}
 Over the 18 configurations (Table~\ref{tab:significance}), ProLIP is
 significantly more accurate than zero-shot (18 wins,
 $p_{\mathrm{Holm}}=3.81\times10^{-5}$), Tip-Adapter (16/2,
@@ -576,113 +467,78 @@ $3.05\times10^{-4}$), Tip-Adapter-F (13/5, $0.0120$) and the linear probe
 (13/5, $0.0416$), but indistinguishable from CLIP-Adapter (9/9, mean
 difference $-0.12$\pp, $p_{\mathrm{Holm}}=0.832$): ProLIP wins on CLIP and
 loses on SigLIP, where six cell--baseline pairs significantly favour a
-baseline. McNemar's test only captures test-set uncertainty for a fixed
-few-shot sample; the variability due to \emph{which} images are sampled
-appears in the seed standard deviations (up to 7.6\pp), hence the all-seeds
-rule. The 18 Wilcoxon pairs share datasets and backbones and are therefore
-not fully independent.
+baseline. McNemar's test captures only test-set uncertainty for a fixed
+sample, while sampling variability shows in the seed standard deviations (up
+to 7.6\pp), hence the all-seeds rule; the 18 Wilcoxon pairs are not fully
+independent.
 
 \input{tables/tab_significance_compact}
 
-\subsection{Computational Efficiency (RQ5)}
-\label{sec:efficiency}
-All methods are cheap on cached features (Fig.~\ref{fig:efficiency}).
-Averaged over datasets and shots, ProLIP trains in 0.58\,s (CLIP) and
-1.05\,s (SigLIP), with 15-point sweeps of 8.9\,s and 15.7\,s; CLIP-Adapter
-needs 1.28\,s and 1.32\,s per run. ProLIP trains 393,216 parameters on CLIP
-but 2,360,064 on SigLIP, versus 131,072 and 294,912 for CLIP-Adapter and
-5,130--78,438 for the linear probe; Tip-Adapter-F's keys grow with $K\cdot C$
-(up to 1,253,376). Inference costs below 0.02\,ms per sample on cached
-features for every method. On CLIP,
-ProLIP lies on the accuracy--cost Pareto front in both panels of
-Fig.~\ref{fig:efficiency}. On SigLIP it is dominated in both: Tip-Adapter-F
-is faster and slightly more accurate, and CLIP-Adapter is more accurate with
-eight times fewer trainable parameters.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.86\textwidth]{figures/fig_efficiency_tradeoff.pdf}
-\caption{Accuracy--efficiency trade-off at $K=16$ (mean top-1 accuracy over
-the three datasets) against training time (left) and trainable parameters
-(right), both on symmetric-log scale. Filled: CLIP; hollow: SigLIP; lines
-connect each backbone's Pareto front.}
-\label{fig:efficiency}
-\end{figure}
+\emph{Efficiency.} All methods are cheap on cached features: averaged over
+datasets and shots, ProLIP trains in 0.58\,s (CLIP) and 1.05\,s (SigLIP),
+with 15-point sweeps of 8.9\,s and 15.7\,s, and CLIP-Adapter in 1.28\,s and
+1.32\,s; inference costs below 0.02\,ms per sample for every method. ProLIP
+trains 393,216 parameters on CLIP but 2,360,064 on SigLIP, versus 131,072
+and 294,912 for CLIP-Adapter, 5,130--78,438 for the linear probe and up to
+1,253,376 keys for Tip-Adapter-F. In the $K=16$ accuracy--cost trade-off,
+ProLIP is Pareto-optimal on CLIP but dominated on SigLIP, where Tip-Adapter-F is faster and slightly more accurate and
+CLIP-Adapter is more accurate with eight times fewer trainable parameters.
 
 \subsection{Error Analysis}
 \label{sec:error}
-We compared zero-shot and ProLIP confusion matrices at $K=16$, summed over
-seeds (ProLIP with $\lambda$ selected per seed on validation from the
-ablation grid, fixed learning rate). ProLIP consistently reduces the
-systematic zero-shot confusions. On CLIP EuroSAT (55.3\% $\rightarrow$
-87.5\%), ``lake or sea'' and ``forest'' are predicted as ``highway or road''
-for 66.8\% and 47.2\% of their test images under zero-shot, but only 0.13\%
-and 0.07\% after adaptation. Agricultural confusions persist: ``permanent
-crop land'' $\rightarrow$ ``annual crop land'' drops from 47.6\% to 9.0\% and
-remains ProLIP's most frequent error, as these classes look alike in
-64$\times$64 patches. Similar reductions occur for SigLIP EuroSAT (``annual
-crop land'' $\rightarrow$ ``highway or road'': 57.2\% $\rightarrow$ 2.9\%),
-CLIP DTD (``banded'' $\rightarrow$ ``striped'': 90.0\% $\rightarrow$ 5.5\%)
-and CLIP Flowers102 (``geranium'' $\rightarrow$ ``pelargonium'': 96.8\%
-$\rightarrow$ 0.0\%), whereas near-synonyms such as DTD ``dotted''
-$\rightarrow$ ``polka-dotted'' remain hard (97.5\% $\rightarrow$ 29.5\%). In
-all six backbone--dataset combinations, each of the ten most frequent
-zero-shot confusions decreased in rate.
+Confusion matrices at $K=16$ (summed over seeds; ProLIP with $\lambda$
+selected on validation from the ablation grid) show that in all six
+backbone--dataset combinations each of the ten most frequent zero-shot
+confusions decreased in rate. On CLIP EuroSAT
+(55.3\% $\rightarrow$ 87.5\%), ``lake or sea'' and ``forest'' are predicted
+as ``highway or road'' for 66.8\% and 47.2\% of their test images under
+zero-shot but only 0.13\% and 0.07\% after adaptation; ``permanent crop
+land'' $\rightarrow$ ``annual crop land'' (47.6\% $\rightarrow$ 9.0\%) remains
+the most frequent error. Near-synonyms such as DTD ``dotted''
+$\rightarrow$ ``polka-dotted'' remain hard (97.5\% $\rightarrow$ 29.5\%).
 
 \subsection{Limitations and Threats to Validity}
 \label{sec:limitations}
-\emph{Noisy selection at $K=1$.} With one validation image per class (10 on
-EuroSAT), selection is unreliable: on CLIP EuroSAT 1-shot the main-table
-ProLIP reaches 66.20\%, whereas the fixed-learning-rate ablation reaches
-68.88\% already at $\lambda=0$ and at least that for every $\lambda\le10$.
-\emph{Grid boundary.} The pre-registered grid starts at $\lambda=0.01$, which
-was often selected; the main table therefore understates ProLIP on SigLIP,
-although the gap persists at $\lambda=0$. \emph{Comparability.} Our EuroSAT
-test set is a 30\% hold-out, not the CoOp split, so absolute EuroSAT numbers
-are not directly comparable with published ones, and our CLIP-Adapter
-L2-normalises features before the adapter, unlike the original.
+\emph{Noisy selection at $K=1$.} With one validation image per class,
+selection is unreliable: on CLIP EuroSAT 1-shot the main-table ProLIP reaches
+66.20\%, whereas the fixed-learning-rate ablation reaches 68.88\% already at
+$\lambda=0$ and at least that for every $\lambda\le10$.
+\emph{Grid boundary.} The grid starts at the often-selected $\lambda=0.01$,
+so the main table understates ProLIP on SigLIP, although the gap persists at
+$\lambda=0$. \emph{Comparability.} Our EuroSAT test set is a 30\% hold-out,
+not the CoOp split, and our CLIP-Adapter normalises features first, so
+absolute numbers are not directly comparable with published ones.
 \emph{Scope.} We study two ViT-B/16 backbones, three datasets and five seeds;
 the SigLIP explanations are hypotheses, not verified causes, and a sigmoid
-training objective for SigLIP was not evaluated. GPU memory was not measured,
-and timings exclude the one-off feature extraction.
+training objective for SigLIP was not evaluated. Timings exclude the one-off
+feature extraction.
 
 % =====================================================================
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-Under a leakage-free, pre-registered protocol, fine-tuning the visual
-projector with a proximity penalty is, on average, the most accurate few-shot
-adaptation method for CLIP ViT-B/16, although its advantage over a normalised
-CLIP-Adapter is statistically established in only two of nine cells. The
-advantage does not transfer to SigLIP ViT-B/16, whose projector is the output
-layer of an attention-pooling MLP: there CLIP-Adapter and, with 16 shots, a
-linear probe are more accurate, and removing the penalty recovers only part
-of the difference. Few-shot rankings are therefore backbone-dependent and
-should be validated on more than one VLM family with seed-level significance
-tests. Future work should (i) use a scale-normalised penalty such as
-$\lambda\lVert W-W_0\rVert_F^2/\lVert W_0\rVert_F^2$ so that one grid is
-meaningful across projectors, (ii) include $\lambda=0$ in the validation
-grid, (iii) train ProLIP on SigLIP with its native sigmoid loss, and (iv) use
-larger, multi-seed validation pools to reduce selection noise at $K=1$.
+Under a leakage-free, pre-registered protocol, regularised projector
+fine-tuning is, on average, the most accurate few-shot method for CLIP
+ViT-B/16, although its advantage over a normalised CLIP-Adapter is
+significant in only two of nine cells. It does not transfer to SigLIP
+ViT-B/16, whose projector is the output layer of an attention-pooling MLP:
+there CLIP-Adapter and, with 16 shots, a linear probe are more accurate, and
+removing the penalty recovers only part of the difference, so few-shot
+rankings are backbone-dependent. Future work should (i) use a
+scale-normalised penalty such as
+$\lambda\lVert W-W_0\rVert_F^2/\lVert W_0\rVert_F^2$, (ii) include
+$\lambda=0$ in the grid, (iii) train ProLIP on SigLIP with its native sigmoid
+loss, and (iv) use larger validation pools at $K=1$.
 
 % =====================================================================
 \subsubsection*{Declarations}
-
-\noindent\textbf{Competing interests.} The authors have no competing
-interests to declare that are relevant to the content of this article.
-
-\smallskip
-\noindent\textbf{Data and code availability.} All datasets are public. Code,
-configurations, the frozen protocol, per-seed predictions and all result
-files are available in the project repository.
-
-\smallskip
-\noindent\textbf{Use of generative AI.} Generative AI assistants (Anthropic
-Claude models used through coding-agent tools) helped implement and test the
-code, organise the literature and draft and edit the text under the authors'
-direction. All experiments were executed by the released code, every number
-was taken from the generated result files, every reference was checked
-against Crossref, publisher or arXiv metadata, and the authors reviewed the
-manuscript and take full responsibility for its content.
+\textbf{Competing interests:} none. \textbf{Data and code:} all datasets are
+public; code, configurations, the frozen protocol, per-seed predictions and
+all result files are available in the project repository.
+\textbf{Generative AI:} Anthropic Claude models, used through coding-agent
+tools, helped implement and test the code, organise the literature and draft
+and edit the text under the authors' direction; all numbers come from the
+generated result files, all references were checked against Crossref,
+publisher or arXiv metadata, and the authors take full responsibility.
 
 % ---------------------------------------------------------------------
 \bibliographystyle{splncs04}
