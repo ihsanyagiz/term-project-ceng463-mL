@@ -1,0 +1,24 @@
+% Compact significance table for the main text (G09).
+% Values copied from results/global_wilcoxon.csv (Wilcoxon over 18 configurations, Holm over 5 baselines)
+% and results/significance_summary.csv (all-seeds rule: Holm-adjusted McNemar p < 0.05 on 5/5 seeds).
+% Requires \usepackage{booktabs}.
+\begin{table}[t]
+\centering
+\caption{Statistical comparison of ProLIP with every baseline. Left: global two-sided Wilcoxon signed-rank test on seed-mean top-1 accuracy, paired over the 18 (backbone $\times$ dataset $\times$ shot) configurations, with Holm correction over the five baselines. Right: number of the 9 cells per backbone in which ProLIP is significantly better ($\uparrow$) or significantly worse ($\downarrow$) under the all-seeds rule (Holm-adjusted McNemar $p<0.05$ on all 5 seeds, same direction on every seed).}
+\label{tab:significance}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{Global Wilcoxon ($n=18$)} & & \multicolumn{2}{c}{All-seeds McNemar ($\uparrow$/$\downarrow$ of 9)} \\
+\cmidrule(lr){2-5} \cmidrule(l){7-8}
+ProLIP vs.\ & Wins/Losses & Mean $\Delta$ (pp) & $p$ & $p_{\mathrm{Holm}}$ & & CLIP & SigLIP \\
+\midrule
+Zero-Shot     & 18/0 & $+17.74$ & $7.63\times10^{-6}$ & $3.81\times10^{-5}$ & & 8/0 & 9/0 \\
+Linear Probe  & 13/5 & $+4.99$  & $0.0208$            & $0.0416$            & & 4/0 & 4/2 \\
+Tip-Adapter   & 16/2 & $+4.08$  & $7.63\times10^{-5}$ & $3.05\times10^{-4}$ & & 7/0 & 3/0 \\
+Tip-Adapter-F & 13/5 & $+2.10$  & $0.0040$            & $0.0120$            & & 6/0 & 1/1 \\
+CLIP-Adapter  & 9/9  & $-0.12$  & $0.832$             & $0.832$             & & 2/0 & 0/3 \\
+\bottomrule
+\end{tabular}
+\end{table}
